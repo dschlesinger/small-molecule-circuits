@@ -1,0 +1,101 @@
+# PER-LAYER transcoder (PLT) baseline on DeepChem/ChemBERTa-77M-MLM.
+#
+# Identical to configs/chemberta_clt.yaml in every hyperparameter; the ONLY
+# difference is clt.cross_layer: false, which drops every W_dec^{l->l'} with
+# l' != l. This is the paper's main baseline, so keep the two files in sync.
+#
+#   python scripts/train_clt.py --config configs/chemberta_plt.yaml
+
+model:
+  name: chemberta
+  hf_id: DeepChem/ChemBERTa-77M-MLM
+  device: auto
+  dtype: float32
+  max_length: 256        # paper used 1022 for proteins; SMILES are much shorter
+  layers: null           # null = model all layers (ChemBERTa-77M has 3)
+
+data:
+  source: file           # file | hf | inline
+  path: data/smiles.txt  # one SMILES per line (.txt/.smi) or a CSV with a smiles column
+  smiles_column: smiles
+  # To stream from the Hub instead, set source: hf and e.g.
+  #   hf_name: sagawa/ZINC-canonicalized
+  #   hf_split: train
+  hf_name: null
+  hf_split: train
+  hf_streaming: true
+  canonicalize: false
+  drop_invalid: true
+  randomize: false       # randomized-SMILES augmentation (needs RDKit)
+  randomize_prob: 1.0
+  max_smiles_chars: 400
+  shuffle_buffer: 10000
+  seed: 0
+  limit: null
+  repeat: true
+
+clt:
+  expansion_factor: 10     # d_latent = 10 * d_model = 7680
+  d_latent: null           # explicit override; null -> expansion_factor * d_model
+  k: 16                    # TopK latents per layer per token
+  activation: topk         # topk | batchtopk
+  k_aux: null              # null -> d_model // 2 = 384
+  alpha: 0.03125           # 1/32, auxiliary dead-latent loss weight
+  dead_threshold_tokens: 10000000
+  cross_layer: false       # <-- PLT: only W_dec^{l->l} exists
+  tied_init: true
+  normalize_decoder_init: true
+  use_pre_bias: false
+  seed: 0
+
+train:
+  steps: 250000
+  lr: 0.0002
+  betas: [0.9, 0.999]
+  eps: 1.0e-8
+  weight_decay: 1.0e-5
+  grad_clip: 1.0
+  lr_schedule: cosine
+  warmup_steps: 1000
+  final_lr_frac: 0.0
+
+  batch_size: 16           # sequences per frozen-model forward pass
+  token_batch_size: 4096   # tokens per optimiser step (this is the one that matters)
+  buffer_tokens: 500000
+  refill_at: 0.5
+  buffer_device: cpu
+  buffer_dtype: float16
+
+  device: auto
+  amp_dtype: bfloat16
+  compile: false
+  seed: 0
+
+  out_dir: out/plt_chemberta
+  log_every: 100
+  ckpt_every: 5000
+  eval_every: 5000
+  keep_last_n_ckpts: 3
+  metrics_file: metrics.jsonl
+
+  wandb:
+    enabled: false
+    project: molcircuits
+    entity: null
+    run_name: null
+    tags: []
+
+eval:
+  n_eval_sequences: 256
+  mlm_mask_prob: 0.15
+  probe_type: logistic
+  probe_task: functional_group
+  probe_pooling: mean
+  probe_layer: -1
+  probe_test_frac: 0.2
+  probe_max_iter: 2000
+  probe_C: 1.0
+  top_n_molecules: 32
+  n_label_molecules: 20000
+  min_enrichment: 2.0
+  max_pvalue: 0.001

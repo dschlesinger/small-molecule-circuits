@@ -1,0 +1,84 @@
+# Tiny CPU smoke test. No network, no data file, no GPU.
+#
+#   python scripts/train_clt.py --config configs/smoke_cpu.yaml
+#
+# Uses a randomly-initialised 2-layer RoBERTa with a byte-level tokenizer
+# (model.name: tiny_chemberta), so it exercises every code path -- hooks,
+# buffer, TopK, cross-layer decode, aux loss, checkpointing -- in ~20 seconds.
+# Numbers from it mean nothing; it only proves the pipeline runs.
+
+model:
+  name: tiny_chemberta
+  hf_id: tiny-chemberta
+  device: cpu
+  dtype: float32
+  max_length: 32
+  layers: null
+
+data:
+  source: inline
+  canonicalize: false
+  drop_invalid: false
+  randomize: false
+  shuffle_buffer: 64
+  seed: 0
+  repeat: true
+  inline_smiles:
+    - "CCO"
+    - "CC(=O)Oc1ccccc1C(=O)O"
+    - "c1ccccc1"
+    - "CN1C=NC2=C1C(=O)N(C)C(=O)N2C"
+    - "CC(C)Cc1ccc(cc1)C(C)C(=O)O"
+    - "ClCCl"
+    - "O=C(N)c1ccccn1"
+    - "CCN(CC)CC"
+    - "OCC1OC(O)C(O)C(O)C1O"
+    - "FC(F)(F)c1ccccc1"
+    - "c1ccc2ccccc2c1"
+    - "CSCC[C@H](N)C(=O)O"
+    - "N#Cc1ccccc1"
+    - "O=S(=O)(N)c1ccccc1"
+    - "C1CCNCC1"
+    - "C1COCCN1"
+
+clt:
+  expansion_factor: 4
+  k: 4
+  activation: topk
+  k_aux: 8
+  alpha: 0.03125
+  dead_threshold_tokens: 2000
+  cross_layer: true
+  tied_init: true
+  normalize_decoder_init: true
+  seed: 0
+
+train:
+  steps: 50
+  lr: 0.001
+  weight_decay: 1.0e-5
+  grad_clip: 1.0
+  lr_schedule: cosine
+  warmup_steps: 5
+
+  batch_size: 8
+  token_batch_size: 128
+  buffer_tokens: 2000
+  refill_at: 0.5
+  buffer_device: cpu
+  buffer_dtype: float16
+
+  device: cpu
+  amp_dtype: none
+  compile: false
+  seed: 0
+
+  out_dir: out/smoke
+  log_every: 10
+  ckpt_every: 25
+  keep_last_n_ckpts: 2
+
+eval:
+  n_eval_sequences: 16
+  top_n_molecules: 4
+  n_label_molecules: 16

@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "molcircuits"
+version = "0.1.0"
+description = "Cross-layer transcoders (CLT) for circuit tracing in small-molecule foundation models"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "molcircuits authors" }]
+keywords = [
+    "interpretability",
+    "sparse-autoencoder",
+    "cross-layer-transcoder",
+    "cheminformatics",
+    "SMILES",
+    "circuit-tracing",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+dependencies = [
+    "torch>=2.1",
+    "transformers>=4.38",
+    "datasets>=2.16",
+    "rdkit>=2023.9.1",
+    "numpy>=1.24",
+    "scikit-learn>=1.3",
+    "pyyaml>=6.0",
+    "tqdm>=4.66",
+    "einops>=0.7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4", "pytest-xdist", "ruff"]
+logging = ["wandb>=0.16"]
+
+[project.urls]
+Homepage = "https://github.com/amirgroup-codes/ProtoMech"
+
+[project.scripts]
+molcircuits-train = "molcircuits.train.trainer:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"

@@ -1,0 +1,65 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ---- Virtualenvs / env ----
+.venv/
+venv/
+env/
+ENV/
+.python-version
+.env
+
+# ---- Tooling caches ----
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+
+# ---- Project artifacts ----
+# NOTE: these are anchored with a leading "/" so they only match at the repo
+# root. An unanchored "data/" would also swallow src/molcircuits/data/.
+*.pt
+*.pth
+*.ckpt
+*.npy
+*.npz
+*.memmap
+/data/
+/out/
+/outputs/
+/runs/
+/activations/
+logs/*.log
+logs/*.jsonl
+logs/*.o*
+logs/*.e*
+wandb/
+
+# ---- HF caches that sometimes land in-tree ----
+.cache/
+hf_cache/
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
