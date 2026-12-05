@@ -1,17 +1,29 @@
 """Replacement model: swap every MLP output for the transcoder's prediction.
 
-Procedure (two passes, attention frozen to ground truth)
---------------------------------------------------------
+Procedure (two passes)
+----------------------
 1. **Clean pass.** Run the frozen model with capture hooks; record the MLP input
    ``x_l`` and output ``y_l`` of every layer, plus the clean MLM loss.
 2. **Predict.** Feed the ground-truth ``x_l`` to the CLT to get ``yhat_l``.
 3. **Replacement pass.** Run the model again, but have each layer's
    ``output.dense`` forward hook return ``yhat_l`` instead of its own output.
-   Because the predictions were computed from the *clean* MLP inputs, attention
-   patterns and the residual stream feeding each MLP stay pinned to ground truth
-   -- this is the "attention frozen" replacement model, not a free-running one.
+   Computing the predictions from *clean* inputs stops the CLT's own errors from
+   compounding layer to layer, but it does **not** freeze anything downstream:
+   substituting ``yhat_l`` perturbs the residual stream, so layer ``l+1``'s
+   attention softmaxes and every LayerNorm ``1/sigma`` after layer ``l`` are
+   computed on the perturbed stream, not the clean one.
 4. **Ablation baseline.** Same, but substitute zeros, to get the denominator of
    the "fraction of loss recovered" score.
+
+Do not reuse this for attribution
+---------------------------------
+Letting the downstream graph react is the right thing *here*: "fraction of MLM
+loss recovered" is meant to measure the real end-to-end effect of swapping the
+MLPs out. But it means contributions do not compose -- ablating ``{i}`` and
+``{j}`` separately will not sum to ablating ``{i, j}`` -- so attribution scores
+computed on top of this would silently stop predicting ablations. For that,
+use :class:`molcircuits.eval.attribution.FrozenGraph`, which pins the attention
+patterns and the LayerNorm denominators to their clean values.
 
 Reported: clean / replaced / zero-ablated MLM loss, fraction recovered, and
 per-layer FVU.

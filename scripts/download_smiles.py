@@ -22,6 +22,9 @@ Examples
 
     # a MoleculeNet probe task, written as a CSV with its labels
     python scripts/download_smiles.py --dataset bbbp -o data/bbbp.csv
+
+    # the OpenADMET PXR activation challenge: three CSVs copied into data/pxr/
+    python scripts/download_smiles.py --dataset pxr
 """
 
 from __future__ import annotations
@@ -37,7 +40,17 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class DatasetSpec:
-    """A known-good HuggingFace SMILES source."""
+    """A known-good HuggingFace SMILES source.
+
+    Two shapes of source are supported:
+
+    * the default -- a dataset the ``datasets`` library can stream, described by
+      ``hf_name`` / ``config`` / ``split`` and filtered row by row;
+    * ``files`` -- a dataset published as plain CSVs in a Hub repo with no
+      loading script. Those are copied verbatim into a directory (``--out`` is
+      read as a directory, not a file) because the point is to keep every column
+      of the original challenge file, not to distil a SMILES list out of it.
+    """
 
     hf_name: str
     column: str
@@ -48,10 +61,23 @@ class DatasetSpec:
     note: str = ""
     # Columns to carry through when writing CSV output.
     extra_columns: tuple[str, ...] = field(default_factory=tuple)
+    # Direct-CSV sources: filenames inside the Hub repo, copied as-is.
+    files: tuple[str, ...] = field(default_factory=tuple)
+    revision: str = "main"
 
     @property
     def is_labeled(self) -> bool:
         return self.label_column is not None
+
+    @property
+    def is_direct_csv(self) -> bool:
+        return bool(self.files)
+
+    def file_url(self, name: str) -> str:
+        return (
+            f"https://huggingface.co/datasets/{self.hf_name}/resolve/"
+            f"{self.revision}/{name}"
+        )
 
 
 # Verified via https://datasets-server.huggingface.co/first-rows on 2026-12-05.
@@ -101,10 +127,27 @@ DATASETS: dict[str, DatasetSpec] = {
         label_column="label",
         note="HIV replication inhibition, binary and very imbalanced.",
     ),
+    # ---- circuit-discovery target (direct CSV, -> a directory) -----------
+    "pxr": DatasetSpec(
+        hf_name="openadmet/pxr-challenge-train-test",
+        column="SMILES",
+        label_column="pEC50",
+        approx_rows=4_139,
+        files=(
+            "pxr-challenge_TRAIN.csv",
+            "pxr-challenge_TEST_PHASE_1_UNBLINDED.csv",
+            "pxr-challenge_TEST_PHASE_2_UNBLINDED.csv",
+        ),
+        note=(
+            "OpenADMET PXR *activation* (agonism) challenge. Target pEC50 from a "
+            "dose-response curve -- NOT binding affinity. Copied verbatim to a dir."
+        ),
+    ),
 }
 
 PRETRAIN = [k for k, v in DATASETS.items() if not v.is_labeled]
-LABELED = [k for k, v in DATASETS.items() if v.is_labeled]
+LABELED = [k for k, v in DATASETS.items() if v.is_labeled and not v.is_direct_csv]
+DIRECT = [k for k, v in DATASETS.items() if v.is_direct_csv]
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -188,11 +231,47 @@ def print_table() -> None:
 
     rows(PRETRAIN, "Pretraining corpora (unlabeled, -> .txt):")
     rows(LABELED, "Probe tasks (labeled, -> .csv):")
+    rows(DIRECT, "Direct-CSV challenge sets (-> a directory of CSVs):")
     print()
 
 
 def default_out(spec: DatasetSpec, key: str) -> Path:
+    if spec.is_direct_csv:
+        return Path("data") / key
     return Path("data") / (f"{key}.csv" if spec.is_labeled else f"{key}.txt")
+
+
+def download_direct_csv(spec: DatasetSpec, out_dir: Path, overwrite: bool) -> int:
+    """Copy a Hub repo's plain CSV files into ``out_dir``, byte for byte.
+
+    No ``datasets`` round trip: these repos have no loading script, and parsing
+    then re-serialising the challenge file would silently drop columns (the
+    standard-error and confidence-interval ones) and reformat the floats.
+    """
+    from urllib.error import HTTPError, URLError
+    from urllib.request import urlopen
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = 0
+    for name in spec.files:
+        dest = out_dir / name
+        if dest.exists() and not overwrite:
+            print(f"  skip   {name}  (already there; --overwrite to replace)")
+            continue
+        url = spec.file_url(name)
+        tmp = dest.with_suffix(dest.suffix + ".partial")
+        try:
+            with urlopen(url, timeout=120) as resp, open(tmp, "wb") as fh:
+                while chunk := resp.read(1 << 20):
+                    fh.write(chunk)
+        except (HTTPError, URLError) as exc:
+            tmp.unlink(missing_ok=True)
+            sys.exit(f"failed to download {url}: {exc}")
+        os.replace(tmp, dest)
+        n_rows = sum(1 for _ in open(dest, encoding="utf-8")) - 1
+        print(f"  wrote  {name}  ({dest.stat().st_size / 1e6:.2f} MB, {n_rows:,} rows)")
+        written += 1
+    return written
 
 
 def load_stream(spec: DatasetSpec, split: str, streaming: bool):
@@ -238,6 +317,19 @@ def main(argv: list[str] | None = None) -> int:
     spec = DATASETS[args.dataset]
     split = args.split or spec.split
     out = args.out or default_out(spec, args.dataset)
+
+    if spec.is_direct_csv:
+        print(f"dataset   : {spec.hf_name} ({len(spec.files)} CSV files, copied verbatim)")
+        print(f"output    : {out}/")
+        print(f"note      : {spec.note}")
+        print()
+        download_direct_csv(spec, out, overwrite=args.overwrite)
+        print()
+        print("Next:")
+        print("  python scripts/find_circuits.py \\")
+        print("      --ckpt clt_chemberta/ckpt_35000.pt \\")
+        print(f"      --csv {out}/{spec.files[0]} --target-column {spec.label_column}")
+        return 0
 
     if out.exists() and not args.overwrite:
         sys.exit(f"{out} already exists. Pass --overwrite to replace it.")

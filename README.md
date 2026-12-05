@@ -170,6 +170,77 @@ fraction, learning rate, gradient norm, tokens seen, seconds per step.
 
 ---
 
+## Circuit discovery: PXR activation
+
+`scripts/find_circuits.py` asks the question the transcoder exists to answer:
+*which latents does a chemical endpoint actually depend on?* The worked example
+is the [OpenADMET PXR challenge](https://huggingface.co/datasets/openadmet/pxr-challenge-train-test).
+
+**The endpoint is PXR *activation* (agonism), not binding.** The target column
+`pEC50` is an EC50 read off a dose–response curve, so a high value means the
+molecule *turns PXR on* potently — it says nothing about whether a molecule that
+binds does anything. Everything in the code is named `pxr_activation` to keep
+that from drifting.
+
+```bash
+python scripts/download_smiles.py --dataset pxr       # -> data/pxr/*.csv, copied verbatim
+python scripts/find_circuits.py --ckpt clt_chemberta/ckpt_35000.pt
+```
+
+The pipeline:
+
+1. **Scaffold split**, Bemis–Murcko, 80/20. Never random: the challenge set is
+   full of congeneric series and a random split puts near-duplicates on both
+   sides, which inflates every number downstream.
+2. **Ridge probe** on mean-pooled latents → `pEC50`, scored by val Spearman, run
+   alongside the same probe on raw ChemBERTa hidden states. If the latents
+   cannot match the hidden states the transcoder is a lossy bottleneck for this
+   task and nothing after step 2 is worth reading.
+3. **Attribution**, gradient × activation of the probe output onto every latent
+   (`src/molcircuits/eval/attribution.py`), restricted to the latents that
+   *empirically fire* on PXR molecules.
+4. **Greedy circuit search**: refit the probe on the top-k latents, growing k
+   until val Spearman reaches 70 % of the full-latent score.
+5. **Verification**: ablate the top latents for real and correlate the measured
+   effect against the attribution score, both directly and through a full
+   replacement-model pass.
+6. **Labelling**: RDKit SMARTS functional-group enrichment among each circuit
+   latent's top-activating molecules.
+
+Results land in `out/pxr_circuits/circuit.json` and `report.md`.
+
+### Attribution, and why LayerNorm matters
+
+Gradient × activation is only a faithful stand-in for ablation when the readout
+is linear in the latents. On the **direct** path — a linear probe on pooled
+latents — it is exactly equal to the ablation effect, and
+`tests/test_attribution.py` asserts that identity to float precision.
+
+On the **propagated** path it is not free. Zeroing a latent changes the MLP
+output the CLT writes into the residual stream, which changes later layers'
+latents. RoBERTa is post-LN, so a LayerNorm sits between every sublayer and the
+next, and its `1/sigma` — like the attention softmaxes — is a nonlinear function
+of the perturbed stream. Left live, contributions stop composing and the
+attribution silently stops predicting ablations. `FrozenGraph` pins `sigma` and
+the attention patterns to their clean values (mean subtraction stays live; it is
+already linear). What remains nonlinear is the CLT's own TopK gate, which no
+amount of freezing removes — `verify_attribution(mode="propagated")` measures
+how much slack that leaves.
+
+`eval/replacement.py` does **not** freeze either one, despite what its docstring
+implies: it runs a second full forward pass with substituted MLP outputs, so
+layer *l+1*'s attention does see the perturbed stream. That is fine for
+whole-model loss recovery, but do not reuse it for attribution.
+
+On the SCC this is a **CPU** job — the model is three layers of `d_model=384`,
+and the slow parts are BLAS-bound ridge fits:
+
+```bash
+qsub scripts/qsub_find_circuits.sh
+```
+
+---
+
 ## Running on BU's Shared Computing Cluster
 
 The SCC runs **SGE / Open Grid Scheduler** (`qsub`), not SLURM.
@@ -271,7 +342,8 @@ Then add a script in `scripts/` that loads a checkpoint with
 ```
 configs/      chemberta_clt.yaml, chemberta_plt.yaml, smoke_cpu.yaml
 scripts/      train_clt.py, extract_activations.py, train_probe.py,
-              label_latents.py, qsub_train_clt.sh, qsub_extract.sh
+              label_latents.py, find_circuits.py, download_smiles.py,
+              qsub_train_clt.sh, qsub_extract.sh, qsub_find_circuits.sh
 src/molcircuits/
   config.py              dataclasses + YAML + dotted-path overrides
   models/                base.py (HookedFoundationModel), chemberta.py,
@@ -279,8 +351,10 @@ src/molcircuits/
   transcoder/            clt.py (CrossLayerTranscoder), topk.py, losses.py
   data/                  smiles.py (streaming source), activations.py (buffer)
   train/                 trainer.py, metrics.py
-  eval/                  replacement.py, probes.py, latent_labels.py
-tests/        test_clt_shapes.py, test_topk.py, test_hooks.py
+  eval/                  replacement.py, probes.py, latent_labels.py,
+                         attribution.py (grad x act + frozen LN/attention)
+tests/        test_clt_shapes.py, test_topk.py, test_hooks.py,
+              test_attribution.py
 ```
 
 ### A note on the activation buffer
@@ -301,8 +375,16 @@ python -m pytest tests/ -x -q
 
 `tests/test_hooks.py` is the important one — it asserts that the activations we
 capture really are the MLP sublayer's input and output, by re-deriving them from
-the module's own submodules. It needs `torch` and `transformers` but no network
-access and no GPU.
+the module's own submodules.
+
+`tests/test_attribution.py` is the second: it checks grad × activation against a
+brute-force per-latent ablation on a linear readout, where the two are equal
+analytically, so a wiring error in the pooling, the gradient or the readout
+fails the build instead of producing plausible-looking rankings. It also checks
+that freezing LayerNorm and attention really does make ablations compose more
+additively than leaving them live.
+
+Both need `torch` and `transformers` but no network access and no GPU.
 
 ## License
 
