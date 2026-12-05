@@ -2,37 +2,42 @@
 #
 # ============================================================================
 #  BU Shared Computing Cluster (SCC) batch script -- SGE / Open Grid Scheduler.
-#  The SCC uses qsub, NOT SLURM. Submit with:
+#  The SCC uses qsub, NOT SLURM. Submit from inside the repo:
 #
-#      cd /projectnb/<PROJECT>/small-molecule-circuts
+#      cd /projectnb/<PROJECT>/small-molecule-circuits
 #      qsub scripts/qsub_train_clt.sh
 #
+#  There is no path to edit: SGE exports SGE_O_WORKDIR (the directory you ran
+#  qsub from) and the script cds there. Override with `export REPO_DIR=...`
+#  before submitting if you need something else.
+#
+#  Anything after the script name becomes a config override:
+#      qsub -N clt_wd0_x10 scripts/qsub_train_clt.sh \
+#          --override clt.expansion_factor=10 \
+#          --override train.out_dir=out/clt_wd0_x10
+#
 #  Check on it with:  qstat -u $USER       Kill it with:  qdel <JOB_ID>
-#  Logs land in:      logs/clt_chemberta.<JOB_ID>.log
+#  Logs land in:      logs/<JOB_NAME>.<JOB_ID>.log
 #
 #  ---------------------------------------------------------------------------
 #  EDIT BEFORE FIRST SUBMISSION
 #    1. "#$ -P <PROJECT>"  -> your SCC project name (run `groups` to list yours)
 #    2. "#$ -m ea" mails you on end/abort; delete it, or add "#$ -M you@bu.edu"
-#    3. REPO_DIR and CONFIG below
-#    4. h_rt: SCC kills the job at this wall clock limit. 24h is below the
-#       12h shared-GPU default limit only if your project has the longer queue;
-#       if the job is rejected, drop to 12:00:00 and use --resume.
+#    3. h_rt: SCC kills the job at this wall clock limit. If 24h is rejected,
+#       drop to 12:00:00 and rely on --resume auto, which is already passed.
 #  ---------------------------------------------------------------------------
 #
-#  ONE-TIME CONDA ENV SETUP (run these on a login node, not in this script):
+#  ONE-TIME VENV SETUP (run on a login node, not in this script):
 #
-#      module load miniconda
-#      conda create -y -n molcircuits python=3.11
-#      conda activate molcircuits
-#      # CUDA 12.x wheels; check the driver with `nvidia-smi` on a GPU node
-#      pip install torch --index-url https://download.pytorch.org/whl/cu121
-#      cd /projectnb/<PROJECT>/small-molecule-circuts
-#      pip install -e ".[dev,logging]"
-#      python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+#      cd /projectnb/<PROJECT>/small-molecule-circuits
+#      module load python3/3.11
+#      python -m venv .venv
+#      .venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cu121
+#      .venv/bin/pip install -e ".[dev,logging]"
+#      .venv/bin/python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 #
-#  Do NOT put a large conda env or HF cache in your home directory -- the SCC
-#  home quota is 10 GB. Keep both under /projectnb/<PROJECT>/.
+#  Keep the venv and the HF cache off $HOME -- the SCC home quota is 10 GB.
+#  Both default to paths inside the repo, so keep the repo under /projectnb/.
 # ============================================================================
 
 #$ -P <PROJECT>                    # <-- SET THIS: your SCC project name
@@ -42,6 +47,7 @@
 #$ -l gpu_c=7.0                    # minimum GPU compute capability
 #$ -l gpu_memory=32G               # minimum GPU memory
 #$ -pe omp 4                       # CPU cores (data loading / tokenization)
+#$ -cwd                            # run in, and resolve -o against, the submit dir
 #$ -j y                            # merge stderr into stdout
 #$ -o logs/$JOB_NAME.$JOB_ID.log   # log file (logs/ must exist -- it does)
 #$ -m ea                           # mail on end + abort
@@ -63,10 +69,12 @@
 set -euo pipefail
 
 # ---------------------------------------------------------------------------
-# EDIT: where the repo lives and which config to run
+# Paths and config (REPO_DIR is detected; normally nothing to edit here)
 # ---------------------------------------------------------------------------
-REPO_DIR="/projectnb/<PROJECT>/small-molecule-circuts"
-CONDA_ENV="molcircuits"
+# SGE sets SGE_O_WORKDIR to the directory you ran qsub from, so submitting
+# from the repo needs no edit here. Override by exporting REPO_DIR first.
+REPO_DIR="${REPO_DIR:-${SGE_O_WORKDIR:-$PWD}}"
+VENV="${VENV:-${REPO_DIR}/.venv}"
 CONFIG="configs/chemberta_clt.yaml"
 EXTRA_OVERRIDES=()        # e.g. (--override train.steps=100000)
 
@@ -78,16 +86,20 @@ EXTRA_OVERRIDES+=("$@")
 # ---------------------------------------------------------------------------
 # Environment
 # ---------------------------------------------------------------------------
-module load miniconda
 module load cuda/12.2
 
-# `conda activate` needs the shell hook under a non-interactive SGE job.
-if ! conda activate "${CONDA_ENV}" 2>/dev/null; then
-  eval "$(conda shell.bash hook)"
-  conda activate "${CONDA_ENV}"
-fi
-
 cd "${REPO_DIR}"
+
+if [[ ! -f "${VENV}/bin/activate" ]]; then
+  echo "no venv at ${VENV} -- create it on a login node first:" >&2
+  echo "  module load python3/3.11 && python -m venv .venv" >&2
+  echo "  .venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cu121" >&2
+  echo "  .venv/bin/pip install -e '.[dev]'" >&2
+  exit 1
+fi
+# shellcheck disable=SC1091
+source "${VENV}/bin/activate"
+
 mkdir -p logs out
 
 # Keep HuggingFace caches off the 10 GB home quota.

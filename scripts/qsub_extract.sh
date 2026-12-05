@@ -39,22 +39,28 @@ set -euo pipefail
 # ---------------------------------------------------------------------------
 # EDIT
 # ---------------------------------------------------------------------------
-REPO_DIR="/projectnb/<PROJECT>/small-molecule-circuts"
-CONDA_ENV="molcircuits"
+# SGE sets SGE_O_WORKDIR to the directory you ran qsub from, so submitting
+# from the repo needs no edit here. Override by exporting REPO_DIR first.
+REPO_DIR="${REPO_DIR:-${SGE_O_WORKDIR:-$PWD}}"
+VENV="${VENV:-${REPO_DIR}/.venv}"
 CONFIG="configs/chemberta_clt.yaml"
 OUT_DIR="/projectnb/<PROJECT>/activations/chemberta"
 TOKENS=20000000
 SHARD_TOKENS=2000000
 
-module load miniconda
 module load cuda/12.2
-# `conda activate` needs the shell hook under a non-interactive SGE job.
-if ! conda activate "${CONDA_ENV}" 2>/dev/null; then
-  eval "$(conda shell.bash hook)"
-  conda activate "${CONDA_ENV}"
-fi
-
 cd "${REPO_DIR}"
+
+if [[ ! -f "${VENV}/bin/activate" ]]; then
+  echo "no venv at ${VENV} -- create it on a login node first:" >&2
+  echo "  module load python3/3.11 && python -m venv .venv" >&2
+  echo "  .venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cu121" >&2
+  echo "  .venv/bin/pip install -e '.[dev]'" >&2
+  exit 1
+fi
+# shellcheck disable=SC1091
+source "${VENV}/bin/activate"
+
 mkdir -p logs "${OUT_DIR}"
 
 export HF_HOME="${REPO_DIR}/.cache/huggingface"

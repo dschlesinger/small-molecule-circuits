@@ -177,16 +177,17 @@ The SCC runs **SGE / Open Grid Scheduler** (`qsub`), not SLURM.
 One-time setup on a login node:
 
 ```bash
-module load miniconda
-conda create -y -n molcircuits python=3.11
-conda activate molcircuits
-pip install torch --index-url https://download.pytorch.org/whl/cu121
-cd /projectnb/<PROJECT>/small-molecule-circuts
-pip install -e ".[dev,logging]"
+cd /projectnb/<PROJECT>/small-molecule-circuits
+module load python3/3.11
+python -m venv .venv
+.venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cu121
+.venv/bin/pip install -e ".[dev,logging]"
 ```
 
-Then edit the `#$ -P <PROJECT>` line and `REPO_DIR` in
-`scripts/qsub_train_clt.sh` and submit:
+Edit the `#$ -P <PROJECT>` line in `scripts/qsub_train_clt.sh` — that is the
+only required edit. The scripts take the repo path from `$SGE_O_WORKDIR` (the
+directory you ran `qsub` from) and activate `.venv` there, so submit from
+inside the repo:
 
 ```bash
 qsub scripts/qsub_train_clt.sh      # training, 1 GPU, 24h
@@ -196,11 +197,20 @@ qdel <JOB_ID>                       # kill it
 tail -f logs/clt_chemberta.<JOB_ID>.log
 ```
 
+Arguments after the script name become config overrides, so a one-off
+experiment needs no edit:
+
+```bash
+qsub -N clt_wd0_x10 scripts/qsub_train_clt.sh \
+    --override clt.expansion_factor=10 \
+    --override train.out_dir=out/clt_wd0_x10
+```
+
 Requested resources: `gpus=1`, `gpu_c=7.0` (compute capability ≥ 7.0),
 `gpu_memory=32G`, `-pe omp 4`. Both scripts contain a commented array-job
 variant (`#$ -t 1-6`) that sweeps `k` and the expansion factor.
 
-> Keep conda envs, HuggingFace caches and activation shards under
+> Keep the venv, HuggingFace caches and activation shards under
 > `/projectnb/<PROJECT>/` — the SCC home quota is 10 GB. The qsub scripts set
 > `HF_HOME` into the repo directory for you.
 
