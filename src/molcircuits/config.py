@@ -158,7 +158,7 @@ class TrainConfig:
     lr: float = 2e-4
     betas: tuple[float, float] = (0.9, 0.999)
     eps: float = 1e-8
-    weight_decay: float = 1e-5
+    weight_decay: float = 0.0
     grad_clip: float = 1.0
     lr_schedule: str = "cosine"  # "cosine" | "linear" | "constant"
     warmup_steps: int = 1_000

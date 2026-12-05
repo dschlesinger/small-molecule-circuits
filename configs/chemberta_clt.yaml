@@ -55,7 +55,15 @@ train:
   lr: 0.0002
   betas: [0.9, 0.999]
   eps: 1.0e-8
-  weight_decay: 1.0e-5
+  weight_decay: 0.0        # MUST stay 0. At 1e-5 a latent that stops firing gets
+                           # no reconstruction gradient, so decay is the only force
+                           # on it; torch Adam folds L2 into the grad, Adam's m/sqrt(v)
+                           # saturates at +-1, and the weights walk to zero at a
+                           # constant lr per step (~1k steps). The encoder is then
+                           # annihilated, relu(W_enc x + b_enc) = 0, and the Gao aux
+                           # loss can never revive it. Measured in ckpt_35000:
+                           # |W_enc| alive 0.87-1.05 vs dead 0.0000-0.0114, with the
+                           # aux term pinned at 3.0 (= 1.0/layer = predicts nothing).
   grad_clip: 1.0
   lr_schedule: cosine
   warmup_steps: 1000

@@ -63,3 +63,6 @@ hf_cache/
 # ---- OS ----
 .DS_Store
 Thumbs.db
+
+# local run output written by an out_dir relative to a different cwd
+/clt_chemberta/

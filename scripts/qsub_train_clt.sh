@@ -70,6 +70,11 @@ CONDA_ENV="molcircuits"
 CONFIG="configs/chemberta_clt.yaml"
 EXTRA_OVERRIDES=()        # e.g. (--override train.steps=100000)
 
+# Anything you type after the script name on the qsub command line is appended
+# to the override list, so one-off experiments need no edit to this file:
+#   qsub scripts/qsub_train_clt.sh --override train.weight_decay=0
+EXTRA_OVERRIDES+=("$@")
+
 # ---------------------------------------------------------------------------
 # Environment
 # ---------------------------------------------------------------------------
