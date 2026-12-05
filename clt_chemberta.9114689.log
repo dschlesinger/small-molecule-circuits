@@ -1,0 +1,349 @@
+================================================================
+job        : clt_chemberta (9114689) task undefined
+host       : scc-711
+started    : Sat Dec  5 16:17:44 EST 2026
+config     : configs/chemberta_clt.yaml
+overrides  : 
+git commit : 7eaacd4
+python     : /projectnb/paxlab/denali/small-molecule-circuits/.venv/bin/python
+Sat Dec  5 16:17:44 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 610.57.04              KMD Version: 610.57.04     CUDA UMD Version: 13.3     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA H200 NVL                On  |   00000000:01:00.0 Off |                    0 |
+| N/A   37C    P0             71W /  600W |       0MiB / 143771MiB |      0%   E. Process |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+|   1  NVIDIA H200 NVL                On  |   00000000:71:00.0 Off |                    0 |
+| N/A   37C    P0             72W /  600W |       0MiB / 143771MiB |      0%   E. Process |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+|   2  NVIDIA H200 NVL                On  |   00000000:81:00.0 Off |                    0 |
+| N/A   37C    P0             73W /  600W |       0MiB / 143771MiB |      0%   E. Process |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+|   3  NVIDIA H200 NVL                On  |   00000000:F1:00.0 Off |                    0 |
+| N/A   38C    P0             71W /  600W |       0MiB / 143771MiB |      0%   E. Process |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+================================================================
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/60 [00:00<?, ?it/s]Loading weights: 100%|██████████| 60/60 [00:00<00:00, 51590.46it/s]
+[train] CLT L=3 d_model=384 d_latent=3840 k=16 params=13,283,712 device=cuda
+step        1 | loss=5.813  recon=5.813  aux=0  fvu=1.938  L0=16  dead=0  lr=2e-07  tok=4096  s/it=10.05
+step      100 | loss=5.321  recon=5.321  aux=0  fvu=1.774  L0=16  dead=0  lr=2e-05  tok=4.096e+05  s/it=0.008733
+step      200 | loss=4.254  recon=4.254  aux=0  fvu=1.418  L0=16  dead=0  lr=4e-05  tok=8.192e+05  s/it=0.008962
+step      300 | loss=3.411  recon=3.411  aux=0  fvu=1.137  L0=16  dead=0  lr=6e-05  tok=1.229e+06  s/it=0.009486
+step      400 | loss=2.681  recon=2.681  aux=0  fvu=0.8937  L0=16  dead=0  lr=8e-05  tok=1.638e+06  s/it=0.00979
+step      500 | loss=2.022  recon=2.022  aux=0  fvu=0.6741  L0=16  dead=0  lr=0.0001  tok=2.048e+06  s/it=0.01
+step      600 | loss=1.519  recon=1.519  aux=0  fvu=0.5064  L0=16  dead=0  lr=0.00012  tok=2.458e+06  s/it=0.00948
+step      700 | loss=1.195  recon=1.195  aux=0  fvu=0.3984  L0=15.99  dead=0  lr=0.00014  tok=2.867e+06  s/it=0.009593
+step      800 | loss=0.9602  recon=0.9602  aux=0  fvu=0.3201  L0=15.99  dead=0  lr=0.00016  tok=3.277e+06  s/it=0.009326
+step      900 | loss=0.8016  recon=0.8016  aux=0  fvu=0.2672  L0=16  dead=0  lr=0.00018  tok=3.686e+06  s/it=0.009439
+step     1000 | loss=0.6909  recon=0.6909  aux=0  fvu=0.2303  L0=16  dead=0  lr=0.0002  tok=4.096e+06  s/it=0.009549
+step     1100 | loss=0.5982  recon=0.5982  aux=0  fvu=0.1994  L0=16  dead=0  lr=0.0002  tok=4.506e+06  s/it=0.00955
+step     1200 | loss=0.5315  recon=0.5315  aux=0  fvu=0.1772  L0=16  dead=0  lr=0.0002  tok=4.915e+06  s/it=0.009246
+step     1300 | loss=0.4862  recon=0.4862  aux=0  fvu=0.1621  L0=16  dead=0  lr=0.0002  tok=5.325e+06  s/it=0.009444
+step     1400 | loss=0.4412  recon=0.4412  aux=0  fvu=0.1471  L0=16  dead=0  lr=0.0002  tok=5.734e+06  s/it=0.009546
+step     1500 | loss=0.4147  recon=0.4147  aux=0  fvu=0.1382  L0=16  dead=0  lr=0.0002  tok=6.144e+06  s/it=0.00939
+step     1600 | loss=0.3908  recon=0.3908  aux=0  fvu=0.1303  L0=16  dead=0  lr=0.0002  tok=6.554e+06  s/it=0.009576
+step     1700 | loss=0.3664  recon=0.3664  aux=0  fvu=0.1221  L0=16  dead=0  lr=0.0002  tok=6.963e+06  s/it=0.009352
+step     1800 | loss=0.3512  recon=0.3512  aux=0  fvu=0.1171  L0=16  dead=0  lr=0.0002  tok=7.373e+06  s/it=0.009883
+step     1900 | loss=0.3326  recon=0.3326  aux=0  fvu=0.1109  L0=16  dead=0  lr=0.0002  tok=7.782e+06  s/it=0.009475
+step     2000 | loss=0.3208  recon=0.3208  aux=0  fvu=0.1069  L0=16  dead=0  lr=0.0002  tok=8.192e+06  s/it=0.009449
+step     2100 | loss=0.3066  recon=0.3066  aux=0  fvu=0.1022  L0=16  dead=0  lr=0.0002  tok=8.602e+06  s/it=0.009537
+step     2200 | loss=0.2958  recon=0.2958  aux=0  fvu=0.09861  L0=16  dead=0  lr=0.0002  tok=9.011e+06  s/it=0.009577
+step     2300 | loss=0.288  recon=0.288  aux=0  fvu=0.09599  L0=16  dead=0  lr=0.0002  tok=9.421e+06  s/it=0.009694
+step     2400 | loss=0.277  recon=0.277  aux=0  fvu=0.09233  L0=16  dead=0  lr=0.0002  tok=9.83e+06  s/it=0.009428
+step     2500 | loss=0.266  recon=0.266  aux=0  fvu=0.08865  L0=16  dead=0.002691  lr=0.0002  tok=1.024e+07  s/it=0.01099
+step     2600 | loss=0.2652  recon=0.2652  aux=0  fvu=0.08841  L0=16  dead=0.002691  lr=0.0002  tok=1.065e+07  s/it=0.01098
+step     2700 | loss=0.3502  recon=0.2564  aux=3  fvu=0.08548  L0=16  dead=0.002691  lr=0.0002  tok=1.106e+07  s/it=0.0154
+step     2800 | loss=0.3492  recon=0.2555  aux=3  fvu=0.08517  L0=16  dead=0.003819  lr=0.0002  tok=1.147e+07  s/it=0.01524
+step     2900 | loss=0.3344  recon=0.2407  aux=2.999  fvu=0.08024  L0=16  dead=0.02561  lr=0.0002  tok=1.188e+07  s/it=0.01547
+step     3000 | loss=0.3358  recon=0.2423  aux=2.993  fvu=0.08077  L0=16  dead=0.04661  lr=0.0002  tok=1.229e+07  s/it=0.01544
+step     3100 | loss=0.3334  recon=0.2399  aux=2.991  fvu=0.07997  L0=16  dead=0.04661  lr=0.0002  tok=1.27e+07  s/it=0.01546
+step     3200 | loss=0.3226  recon=0.2291  aux=2.994  fvu=0.07635  L0=16  dead=0.04844  lr=0.0002  tok=1.311e+07  s/it=0.01548
+step     3300 | loss=0.3174  recon=0.2237  aux=2.997  fvu=0.07457  L0=16  dead=0.05286  lr=0.0002  tok=1.352e+07  s/it=0.01547
+step     3400 | loss=0.3187  recon=0.225  aux=2.997  fvu=0.075  L0=16  dead=0.05972  lr=0.0002  tok=1.393e+07  s/it=0.01547
+step     3500 | loss=0.3084  recon=0.2147  aux=2.998  fvu=0.07157  L0=16  dead=0.0717  lr=0.0002  tok=1.434e+07  s/it=0.01547
+step     3600 | loss=0.3034  recon=0.2097  aux=2.998  fvu=0.06991  L0=16  dead=0.09045  lr=0.0001999  tok=1.475e+07  s/it=0.01545
+step     3700 | loss=0.297  recon=0.2034  aux=2.993  fvu=0.06781  L0=16  dead=0.1108  lr=0.0001999  tok=1.516e+07  s/it=0.01546
+step     3800 | loss=0.2964  recon=0.2029  aux=2.992  fvu=0.06764  L0=16  dead=0.1265  lr=0.0001999  tok=1.556e+07  s/it=0.0155
+step     3900 | loss=0.2997  recon=0.2062  aux=2.993  fvu=0.06873  L0=16  dead=0.1382  lr=0.0001999  tok=1.597e+07  s/it=0.01544
+step     4000 | loss=0.2942  recon=0.2007  aux=2.992  fvu=0.0669  L0=16  dead=0.1562  lr=0.0001999  tok=1.638e+07  s/it=0.0155
+step     4100 | loss=0.2923  recon=0.1987  aux=2.993  fvu=0.06625  L0=16  dead=0.1731  lr=0.0001999  tok=1.679e+07  s/it=0.01546
+step     4200 | loss=0.2929  recon=0.1993  aux=2.993  fvu=0.06645  L0=16  dead=0.183  lr=0.0001999  tok=1.72e+07  s/it=0.01549
+step     4300 | loss=0.2917  recon=0.1982  aux=2.993  fvu=0.06607  L0=16  dead=0.1931  lr=0.0001999  tok=1.761e+07  s/it=0.01546
+step     4400 | loss=0.2928  recon=0.1993  aux=2.993  fvu=0.06642  L0=16  dead=0.2048  lr=0.0001999  tok=1.802e+07  s/it=0.01549
+step     4500 | loss=0.2911  recon=0.1976  aux=2.992  fvu=0.06588  L0=16  dead=0.2163  lr=0.0001999  tok=1.843e+07  s/it=0.01551
+step     4600 | loss=0.2899  recon=0.1964  aux=2.99  fvu=0.06548  L0=16  dead=0.2286  lr=0.0001999  tok=1.884e+07  s/it=0.01556
+step     4700 | loss=0.2842  recon=0.1908  aux=2.99  fvu=0.0636  L0=16  dead=0.2342  lr=0.0001999  tok=1.925e+07  s/it=0.0155
+step     4800 | loss=0.2861  recon=0.1925  aux=2.993  fvu=0.06417  L0=16  dead=0.244  lr=0.0001999  tok=1.966e+07  s/it=0.01552
+step     4900 | loss=0.2888  recon=0.1955  aux=2.986  fvu=0.06516  L0=16  dead=0.262  lr=0.0001999  tok=2.007e+07  s/it=0.0151
+step     5000 | loss=0.2879  recon=0.1945  aux=2.989  fvu=0.06483  L0=16  dead=0.2734  lr=0.0001999  tok=2.048e+07  s/it=0.0155
+[ckpt] wrote out/clt_chemberta/ckpt_5000.pt
+step     5100 | loss=0.2896  recon=0.1963  aux=2.988  fvu=0.06543  L0=16  dead=0.2774  lr=0.0001999  tok=2.089e+07  s/it=0.01559
+step     5200 | loss=0.2889  recon=0.1955  aux=2.989  fvu=0.06515  L0=16  dead=0.2905  lr=0.0001999  tok=2.13e+07  s/it=0.0155
+step     5300 | loss=0.2895  recon=0.1964  aux=2.982  fvu=0.06546  L0=16  dead=0.3303  lr=0.0001999  tok=2.171e+07  s/it=0.01551
+step     5400 | loss=0.2871  recon=0.1943  aux=2.968  fvu=0.06478  L0=16  dead=0.3837  lr=0.0001998  tok=2.212e+07  s/it=0.0152
+step     5500 | loss=0.2897  recon=0.1971  aux=2.961  fvu=0.06571  L0=16  dead=0.3793  lr=0.0001998  tok=2.253e+07  s/it=0.01552
+step     5600 | loss=0.2851  recon=0.1927  aux=2.958  fvu=0.06422  L0=16  dead=0.372  lr=0.0001998  tok=2.294e+07  s/it=0.01554
+step     5700 | loss=0.2866  recon=0.1938  aux=2.97  fvu=0.06458  L0=16  dead=0.3631  lr=0.0001998  tok=2.335e+07  s/it=0.01552
+step     5800 | loss=0.2889  recon=0.196  aux=2.974  fvu=0.06532  L0=16  dead=0.3616  lr=0.0001998  tok=2.376e+07  s/it=0.01552
+step     5900 | loss=0.2815  recon=0.1885  aux=2.976  fvu=0.06285  L0=16  dead=0.3641  lr=0.0001998  tok=2.417e+07  s/it=0.01531
+step     6000 | loss=0.2844  recon=0.1913  aux=2.979  fvu=0.06378  L0=16  dead=0.3693  lr=0.0001998  tok=2.458e+07  s/it=0.01546
+step     6100 | loss=0.2827  recon=0.1895  aux=2.98  fvu=0.06318  L0=16  dead=0.3701  lr=0.0001998  tok=2.499e+07  s/it=0.0155
+step     6200 | loss=0.2845  recon=0.1913  aux=2.982  fvu=0.06378  L0=16  dead=0.3763  lr=0.0001998  tok=2.54e+07  s/it=0.01566
+step     6300 | loss=0.2834  recon=0.1902  aux=2.981  fvu=0.06341  L0=16  dead=0.3815  lr=0.0001998  tok=2.58e+07  s/it=0.01554
+step     6400 | loss=0.284  recon=0.1909  aux=2.98  fvu=0.06363  L0=16  dead=0.3957  lr=0.0001998  tok=2.621e+07  s/it=0.01545
+step     6500 | loss=0.2866  recon=0.1935  aux=2.979  fvu=0.06451  L0=16  dead=0.4028  lr=0.0001998  tok=2.662e+07  s/it=0.01545
+step     6600 | loss=0.2827  recon=0.1896  aux=2.979  fvu=0.0632  L0=16  dead=0.4049  lr=0.0001998  tok=2.703e+07  s/it=0.01547
+step     6700 | loss=0.2824  recon=0.1894  aux=2.977  fvu=0.06313  L0=16  dead=0.4045  lr=0.0001997  tok=2.744e+07  s/it=0.01513
+step     6800 | loss=0.2861  recon=0.1929  aux=2.981  fvu=0.06432  L0=16  dead=0.4029  lr=0.0001997  tok=2.785e+07  s/it=0.01523
+step     6900 | loss=0.2859  recon=0.1926  aux=2.984  fvu=0.06421  L0=16  dead=0.3964  lr=0.0001997  tok=2.826e+07  s/it=0.01508
+step     7000 | loss=0.2838  recon=0.1904  aux=2.988  fvu=0.06347  L0=16  dead=0.3938  lr=0.0001997  tok=2.867e+07  s/it=0.01525
+step     7100 | loss=0.2821  recon=0.1888  aux=2.988  fvu=0.06292  L0=16  dead=0.3971  lr=0.0001997  tok=2.908e+07  s/it=0.01475
+step     7200 | loss=0.2759  recon=0.1827  aux=2.985  fvu=0.06089  L0=16  dead=0.4049  lr=0.0001997  tok=2.949e+07  s/it=0.01477
+step     7300 | loss=0.2797  recon=0.1864  aux=2.985  fvu=0.06213  L0=16  dead=0.4068  lr=0.0001997  tok=2.99e+07  s/it=0.01476
+step     7400 | loss=0.2774  recon=0.1841  aux=2.986  fvu=0.06138  L0=16  dead=0.4059  lr=0.0001997  tok=3.031e+07  s/it=0.01476
+step     7500 | loss=0.2813  recon=0.188  aux=2.988  fvu=0.06265  L0=16  dead=0.411  lr=0.0001997  tok=3.072e+07  s/it=0.0147
+step     7600 | loss=0.2788  recon=0.1855  aux=2.987  fvu=0.06182  L0=16  dead=0.4124  lr=0.0001997  tok=3.113e+07  s/it=0.01478
+step     7700 | loss=0.2801  recon=0.1867  aux=2.987  fvu=0.06225  L0=16  dead=0.4128  lr=0.0001996  tok=3.154e+07  s/it=0.01472
+step     7800 | loss=0.2802  recon=0.1868  aux=2.989  fvu=0.06226  L0=16  dead=0.4127  lr=0.0001996  tok=3.195e+07  s/it=0.01473
+step     7900 | loss=0.2759  recon=0.1825  aux=2.989  fvu=0.06083  L0=16  dead=0.4155  lr=0.0001996  tok=3.236e+07  s/it=0.01473
+step     8000 | loss=0.2773  recon=0.1839  aux=2.987  fvu=0.06131  L0=16  dead=0.4225  lr=0.0001996  tok=3.277e+07  s/it=0.01495
+step     8100 | loss=0.2776  recon=0.1843  aux=2.986  fvu=0.06144  L0=16  dead=0.4286  lr=0.0001996  tok=3.318e+07  s/it=0.01476
+step     8200 | loss=0.2762  recon=0.183  aux=2.984  fvu=0.061  L0=16  dead=0.4342  lr=0.0001996  tok=3.359e+07  s/it=0.01473
+step     8300 | loss=0.2758  recon=0.1825  aux=2.984  fvu=0.06084  L0=16  dead=0.4345  lr=0.0001996  tok=3.4e+07  s/it=0.01474
+step     8400 | loss=0.2749  recon=0.1816  aux=2.985  fvu=0.06053  L0=16  dead=0.4381  lr=0.0001996  tok=3.441e+07  s/it=0.01474
+step     8500 | loss=0.2754  recon=0.1821  aux=2.984  fvu=0.06071  L0=16  dead=0.4386  lr=0.0001996  tok=3.482e+07  s/it=0.01469
+step     8600 | loss=0.2735  recon=0.1803  aux=2.981  fvu=0.06011  L0=16  dead=0.4434  lr=0.0001995  tok=3.523e+07  s/it=0.01472
+step     8700 | loss=0.273  recon=0.1797  aux=2.984  fvu=0.05991  L0=16  dead=0.4441  lr=0.0001995  tok=3.564e+07  s/it=0.01472
+step     8800 | loss=0.2716  recon=0.1784  aux=2.982  fvu=0.05946  L0=16  dead=0.4462  lr=0.0001995  tok=3.604e+07  s/it=0.01477
+step     8900 | loss=0.2733  recon=0.1802  aux=2.981  fvu=0.06006  L0=16  dead=0.4492  lr=0.0001995  tok=3.645e+07  s/it=0.01473
+step     9000 | loss=0.2719  recon=0.1787  aux=2.982  fvu=0.05958  L0=16  dead=0.4517  lr=0.0001995  tok=3.686e+07  s/it=0.0148
+step     9100 | loss=0.2725  recon=0.1793  aux=2.985  fvu=0.05976  L0=16  dead=0.4529  lr=0.0001995  tok=3.727e+07  s/it=0.01479
+step     9200 | loss=0.2714  recon=0.1781  aux=2.985  fvu=0.05937  L0=16  dead=0.4574  lr=0.0001995  tok=3.768e+07  s/it=0.01475
+step     9300 | loss=0.272  recon=0.1787  aux=2.984  fvu=0.05958  L0=16  dead=0.4597  lr=0.0001995  tok=3.809e+07  s/it=0.01481
+step     9400 | loss=0.2723  recon=0.179  aux=2.987  fvu=0.05967  L0=16  dead=0.4627  lr=0.0001994  tok=3.85e+07  s/it=0.01473
+step     9500 | loss=0.2708  recon=0.1774  aux=2.987  fvu=0.05913  L0=16  dead=0.4655  lr=0.0001994  tok=3.891e+07  s/it=0.01468
+step     9600 | loss=0.268  recon=0.1747  aux=2.988  fvu=0.05823  L0=16  dead=0.4685  lr=0.0001994  tok=3.932e+07  s/it=0.01473
+step     9700 | loss=0.271  recon=0.1776  aux=2.991  fvu=0.05918  L0=16  dead=0.472  lr=0.0001994  tok=3.973e+07  s/it=0.01461
+step     9800 | loss=0.271  recon=0.1776  aux=2.989  fvu=0.05919  L0=16  dead=0.4764  lr=0.0001994  tok=4.014e+07  s/it=0.01485
+step     9900 | loss=0.2689  recon=0.1755  aux=2.989  fvu=0.05849  L0=16  dead=0.4806  lr=0.0001994  tok=4.055e+07  s/it=0.01475
+step    10000 | loss=0.2714  recon=0.178  aux=2.989  fvu=0.05932  L0=16  dead=0.4832  lr=0.0001994  tok=4.096e+07  s/it=0.01475
+[ckpt] wrote out/clt_chemberta/ckpt_10000.pt
+step    10100 | loss=0.2696  recon=0.1761  aux=2.992  fvu=0.05869  L0=16  dead=0.4849  lr=0.0001993  tok=4.137e+07  s/it=0.01477
+step    10200 | loss=0.271  recon=0.1776  aux=2.991  fvu=0.05919  L0=16  dead=0.4888  lr=0.0001993  tok=4.178e+07  s/it=0.01475
+step    10300 | loss=0.272  recon=0.1785  aux=2.992  fvu=0.0595  L0=16  dead=0.491  lr=0.0001993  tok=4.219e+07  s/it=0.01459
+step    10400 | loss=0.2728  recon=0.1793  aux=2.993  fvu=0.05976  L0=16  dead=0.4935  lr=0.0001993  tok=4.26e+07  s/it=0.01472
+step    10500 | loss=0.2728  recon=0.1794  aux=2.991  fvu=0.05979  L0=16  dead=0.4973  lr=0.0001993  tok=4.301e+07  s/it=0.01471
+step    10600 | loss=0.2711  recon=0.1775  aux=2.994  fvu=0.05916  L0=16  dead=0.498  lr=0.0001993  tok=4.342e+07  s/it=0.01474
+step    10700 | loss=0.273  recon=0.1795  aux=2.99  fvu=0.05985  L0=16  dead=0.5016  lr=0.0001993  tok=4.383e+07  s/it=0.01476
+step    10800 | loss=0.2707  recon=0.1773  aux=2.991  fvu=0.05909  L0=16  dead=0.5057  lr=0.0001992  tok=4.424e+07  s/it=0.01471
+step    10900 | loss=0.2706  recon=0.1771  aux=2.992  fvu=0.05904  L0=16  dead=0.5076  lr=0.0001992  tok=4.465e+07  s/it=0.01471
+step    11000 | loss=0.2725  recon=0.179  aux=2.992  fvu=0.05968  L0=16  dead=0.5106  lr=0.0001992  tok=4.506e+07  s/it=0.01476
+step    11100 | loss=0.2672  recon=0.1738  aux=2.99  fvu=0.05792  L0=16  dead=0.5121  lr=0.0001992  tok=4.547e+07  s/it=0.01529
+step    11200 | loss=0.2708  recon=0.1772  aux=2.993  fvu=0.05908  L0=16  dead=0.5155  lr=0.0001992  tok=4.588e+07  s/it=0.01473
+step    11300 | loss=0.2688  recon=0.1753  aux=2.991  fvu=0.05845  L0=16  dead=0.5177  lr=0.0001992  tok=4.628e+07  s/it=0.01456
+step    11400 | loss=0.2718  recon=0.1783  aux=2.993  fvu=0.05942  L0=16  dead=0.5206  lr=0.0001991  tok=4.669e+07  s/it=0.01479
+step    11500 | loss=0.2697  recon=0.1762  aux=2.992  fvu=0.05874  L0=16  dead=0.5227  lr=0.0001991  tok=4.71e+07  s/it=0.01477
+step    11600 | loss=0.2688  recon=0.1755  aux=2.986  fvu=0.05849  L0=16  dead=0.5247  lr=0.0001991  tok=4.751e+07  s/it=0.01458
+step    11700 | loss=0.271  recon=0.1776  aux=2.991  fvu=0.05919  L0=16  dead=0.5258  lr=0.0001991  tok=4.792e+07  s/it=0.01471
+step    11800 | loss=0.2686  recon=0.175  aux=2.992  fvu=0.05835  L0=16  dead=0.5274  lr=0.0001991  tok=4.833e+07  s/it=0.01475
+step    11900 | loss=0.2675  recon=0.174  aux=2.992  fvu=0.058  L0=16  dead=0.5316  lr=0.0001991  tok=4.874e+07  s/it=0.01477
+step    12000 | loss=0.2657  recon=0.1723  aux=2.987  fvu=0.05745  L0=16  dead=0.5328  lr=0.000199  tok=4.915e+07  s/it=0.01471
+step    12100 | loss=0.2681  recon=0.1746  aux=2.991  fvu=0.05821  L0=16  dead=0.5315  lr=0.000199  tok=4.956e+07  s/it=0.0148
+step    12200 | loss=0.2652  recon=0.1717  aux=2.991  fvu=0.05723  L0=16  dead=0.5341  lr=0.000199  tok=4.997e+07  s/it=0.01478
+step    12300 | loss=0.2666  recon=0.1732  aux=2.991  fvu=0.05772  L0=16  dead=0.5345  lr=0.000199  tok=5.038e+07  s/it=0.01471
+step    12400 | loss=0.2657  recon=0.1723  aux=2.991  fvu=0.05742  L0=16  dead=0.5365  lr=0.000199  tok=5.079e+07  s/it=0.01475
+step    12500 | loss=0.2635  recon=0.17  aux=2.992  fvu=0.05666  L0=16  dead=0.5387  lr=0.0001989  tok=5.12e+07  s/it=0.01479
+step    12600 | loss=0.2668  recon=0.1733  aux=2.992  fvu=0.05776  L0=16  dead=0.5387  lr=0.0001989  tok=5.161e+07  s/it=0.01488
+step    12700 | loss=0.2684  recon=0.1749  aux=2.993  fvu=0.0583  L0=16  dead=0.5392  lr=0.0001989  tok=5.202e+07  s/it=0.01478
+step    12800 | loss=0.2665  recon=0.1729  aux=2.995  fvu=0.05763  L0=16  dead=0.5398  lr=0.0001989  tok=5.243e+07  s/it=0.01474
+step    12900 | loss=0.2668  recon=0.1733  aux=2.993  fvu=0.05775  L0=16  dead=0.5405  lr=0.0001989  tok=5.284e+07  s/it=0.01458
+step    13000 | loss=0.2629  recon=0.1694  aux=2.992  fvu=0.05648  L0=16  dead=0.542  lr=0.0001989  tok=5.325e+07  s/it=0.01475
+step    13100 | loss=0.2683  recon=0.1747  aux=2.994  fvu=0.05823  L0=16  dead=0.5425  lr=0.0001988  tok=5.366e+07  s/it=0.01478
+step    13200 | loss=0.2641  recon=0.1705  aux=2.993  fvu=0.05685  L0=16  dead=0.545  lr=0.0001988  tok=5.407e+07  s/it=0.01474
+step    13300 | loss=0.2654  recon=0.1719  aux=2.992  fvu=0.0573  L0=16  dead=0.5474  lr=0.0001988  tok=5.448e+07  s/it=0.01472
+step    13400 | loss=0.2644  recon=0.171  aux=2.991  fvu=0.05699  L0=16  dead=0.5488  lr=0.0001988  tok=5.489e+07  s/it=0.01467
+step    13500 | loss=0.2672  recon=0.1737  aux=2.994  fvu=0.05788  L0=16  dead=0.5503  lr=0.0001988  tok=5.53e+07  s/it=0.01475
+step    13600 | loss=0.2645  recon=0.1709  aux=2.994  fvu=0.05698  L0=16  dead=0.5526  lr=0.0001987  tok=5.571e+07  s/it=0.01475
+step    13700 | loss=0.264  recon=0.1704  aux=2.993  fvu=0.05681  L0=16  dead=0.5543  lr=0.0001987  tok=5.612e+07  s/it=0.01459
+step    13800 | loss=0.2629  recon=0.1693  aux=2.995  fvu=0.05644  L0=16  dead=0.5559  lr=0.0001987  tok=5.652e+07  s/it=0.01474
+step    13900 | loss=0.2643  recon=0.1707  aux=2.996  fvu=0.05689  L0=16  dead=0.5579  lr=0.0001987  tok=5.693e+07  s/it=0.0148
+step    14000 | loss=0.2642  recon=0.1707  aux=2.993  fvu=0.05691  L0=16  dead=0.5588  lr=0.0001987  tok=5.734e+07  s/it=0.01477
+step    14100 | loss=0.2624  recon=0.1689  aux=2.992  fvu=0.05629  L0=16  dead=0.5602  lr=0.0001986  tok=5.775e+07  s/it=0.01476
+step    14200 | loss=0.2624  recon=0.1689  aux=2.994  fvu=0.05629  L0=16  dead=0.561  lr=0.0001986  tok=5.816e+07  s/it=0.01488
+step    14300 | loss=0.2637  recon=0.1701  aux=2.995  fvu=0.05669  L0=16  dead=0.5624  lr=0.0001986  tok=5.857e+07  s/it=0.01476
+step    14400 | loss=0.2637  recon=0.17  aux=2.997  fvu=0.05668  L0=16  dead=0.5629  lr=0.0001986  tok=5.898e+07  s/it=0.01471
+step    14500 | loss=0.2627  recon=0.1691  aux=2.995  fvu=0.05636  L0=16  dead=0.5661  lr=0.0001986  tok=5.939e+07  s/it=0.01481
+step    14600 | loss=0.2648  recon=0.1712  aux=2.996  fvu=0.05707  L0=16  dead=0.5679  lr=0.0001985  tok=5.98e+07  s/it=0.01474
+step    14700 | loss=0.2613  recon=0.1677  aux=2.995  fvu=0.05591  L0=16  dead=0.5698  lr=0.0001985  tok=6.021e+07  s/it=0.01463
+step    14800 | loss=0.2622  recon=0.1686  aux=2.994  fvu=0.05621  L0=16  dead=0.5707  lr=0.0001985  tok=6.062e+07  s/it=0.01473
+step    14900 | loss=0.2625  recon=0.1689  aux=2.995  fvu=0.0563  L0=16  dead=0.5735  lr=0.0001985  tok=6.103e+07  s/it=0.01481
+step    15000 | loss=0.2622  recon=0.1686  aux=2.993  fvu=0.05621  L0=16  dead=0.5746  lr=0.0001984  tok=6.144e+07  s/it=0.01463
+[ckpt] wrote out/clt_chemberta/ckpt_15000.pt
+step    15100 | loss=0.2659  recon=0.1724  aux=2.993  fvu=0.05746  L0=16  dead=0.5749  lr=0.0001984  tok=6.185e+07  s/it=0.01472
+step    15200 | loss=0.2658  recon=0.1723  aux=2.994  fvu=0.05742  L0=16  dead=0.5747  lr=0.0001984  tok=6.226e+07  s/it=0.01496
+step    15300 | loss=0.2631  recon=0.1695  aux=2.997  fvu=0.05649  L0=16  dead=0.5753  lr=0.0001984  tok=6.267e+07  s/it=0.01477
+step    15400 | loss=0.263  recon=0.1693  aux=2.997  fvu=0.05644  L0=16  dead=0.5774  lr=0.0001984  tok=6.308e+07  s/it=0.01475
+step    15500 | loss=0.2593  recon=0.1657  aux=2.996  fvu=0.05524  L0=16  dead=0.5781  lr=0.0001983  tok=6.349e+07  s/it=0.01461
+step    15600 | loss=0.2635  recon=0.17  aux=2.994  fvu=0.05666  L0=16  dead=0.5786  lr=0.0001983  tok=6.39e+07  s/it=0.0148
+step    15700 | loss=0.262  recon=0.1684  aux=2.995  fvu=0.05614  L0=16  dead=0.5796  lr=0.0001983  tok=6.431e+07  s/it=0.01477
+step    15800 | loss=0.2616  recon=0.168  aux=2.996  fvu=0.056  L0=16  dead=0.5804  lr=0.0001983  tok=6.472e+07  s/it=0.01487
+step    15900 | loss=0.2619  recon=0.1684  aux=2.994  fvu=0.05612  L0=16  dead=0.5813  lr=0.0001982  tok=6.513e+07  s/it=0.01476
+step    16000 | loss=0.2616  recon=0.1681  aux=2.992  fvu=0.05603  L0=16  dead=0.582  lr=0.0001982  tok=6.554e+07  s/it=0.0149
+step    16100 | loss=0.2633  recon=0.1697  aux=2.996  fvu=0.05657  L0=16  dead=0.5815  lr=0.0001982  tok=6.595e+07  s/it=0.01474
+step    16200 | loss=0.2593  recon=0.1656  aux=2.996  fvu=0.05521  L0=16  dead=0.5833  lr=0.0001982  tok=6.636e+07  s/it=0.0147
+step    16300 | loss=0.2608  recon=0.1672  aux=2.996  fvu=0.05574  L0=16  dead=0.5841  lr=0.0001981  tok=6.676e+07  s/it=0.01472
+step    16400 | loss=0.2607  recon=0.1671  aux=2.994  fvu=0.0557  L0=16  dead=0.5863  lr=0.0001981  tok=6.717e+07  s/it=0.01473
+step    16500 | loss=0.2613  recon=0.1677  aux=2.997  fvu=0.0559  L0=16  dead=0.5865  lr=0.0001981  tok=6.758e+07  s/it=0.01474
+step    16600 | loss=0.26  recon=0.1664  aux=2.995  fvu=0.05547  L0=16  dead=0.5888  lr=0.0001981  tok=6.799e+07  s/it=0.01476
+step    16700 | loss=0.2613  recon=0.1678  aux=2.994  fvu=0.05593  L0=16  dead=0.5895  lr=0.000198  tok=6.84e+07  s/it=0.01472
+step    16800 | loss=0.2594  recon=0.1658  aux=2.994  fvu=0.05527  L0=16  dead=0.5897  lr=0.000198  tok=6.881e+07  s/it=0.01531
+step    16900 | loss=0.2603  recon=0.1667  aux=2.994  fvu=0.05557  L0=16  dead=0.59  lr=0.000198  tok=6.922e+07  s/it=0.01526
+step    17000 | loss=0.2583  recon=0.1647  aux=2.996  fvu=0.05489  L0=16  dead=0.5896  lr=0.000198  tok=6.963e+07  s/it=0.01534
+step    17100 | loss=0.2574  recon=0.1638  aux=2.995  fvu=0.0546  L0=16  dead=0.591  lr=0.0001979  tok=7.004e+07  s/it=0.01527
+step    17200 | loss=0.2572  recon=0.1635  aux=2.997  fvu=0.05452  L0=16  dead=0.5918  lr=0.0001979  tok=7.045e+07  s/it=0.01498
+step    17300 | loss=0.2568  recon=0.1632  aux=2.996  fvu=0.05439  L0=16  dead=0.5931  lr=0.0001979  tok=7.086e+07  s/it=0.01578
+step    17400 | loss=0.2588  recon=0.1652  aux=2.996  fvu=0.05507  L0=16  dead=0.5938  lr=0.0001979  tok=7.127e+07  s/it=0.01525
+step    17500 | loss=0.2602  recon=0.1666  aux=2.995  fvu=0.05554  L0=16  dead=0.5947  lr=0.0001978  tok=7.168e+07  s/it=0.01535
+step    17600 | loss=0.2585  recon=0.1648  aux=2.996  fvu=0.05495  L0=16  dead=0.5951  lr=0.0001978  tok=7.209e+07  s/it=0.01527
+step    17700 | loss=0.2573  recon=0.1637  aux=2.994  fvu=0.05458  L0=16  dead=0.5959  lr=0.0001978  tok=7.25e+07  s/it=0.0153
+step    17800 | loss=0.2559  recon=0.1623  aux=2.996  fvu=0.0541  L0=16  dead=0.5954  lr=0.0001978  tok=7.291e+07  s/it=0.01555
+step    17900 | loss=0.2577  recon=0.1642  aux=2.994  fvu=0.05472  L0=16  dead=0.5961  lr=0.0001977  tok=7.332e+07  s/it=0.01537
+step    18000 | loss=0.2598  recon=0.1661  aux=2.997  fvu=0.05538  L0=16  dead=0.5966  lr=0.0001977  tok=7.373e+07  s/it=0.01522
+step    18100 | loss=0.2597  recon=0.1661  aux=2.996  fvu=0.05537  L0=16  dead=0.5977  lr=0.0001977  tok=7.414e+07  s/it=0.0153
+step    18200 | loss=0.2565  recon=0.163  aux=2.995  fvu=0.05432  L0=16  dead=0.5983  lr=0.0001977  tok=7.455e+07  s/it=0.0153
+step    18300 | loss=0.2557  recon=0.162  aux=2.997  fvu=0.05401  L0=16  dead=0.5985  lr=0.0001976  tok=7.496e+07  s/it=0.01521
+step    18400 | loss=0.2587  recon=0.1652  aux=2.994  fvu=0.05506  L0=16  dead=0.599  lr=0.0001976  tok=7.537e+07  s/it=0.01524
+step    18500 | loss=0.2582  recon=0.1646  aux=2.996  fvu=0.05487  L0=16  dead=0.5998  lr=0.0001976  tok=7.578e+07  s/it=0.01532
+step    18600 | loss=0.2582  recon=0.1646  aux=2.995  fvu=0.05488  L0=16  dead=0.6008  lr=0.0001975  tok=7.619e+07  s/it=0.01527
+step    18700 | loss=0.2567  recon=0.1631  aux=2.995  fvu=0.05437  L0=16  dead=0.6011  lr=0.0001975  tok=7.66e+07  s/it=0.01532
+step    18800 | loss=0.2558  recon=0.1622  aux=2.995  fvu=0.05405  L0=16  dead=0.6008  lr=0.0001975  tok=7.7e+07  s/it=0.01536
+step    18900 | loss=0.2561  recon=0.1624  aux=2.998  fvu=0.05414  L0=16  dead=0.601  lr=0.0001975  tok=7.741e+07  s/it=0.01528
+step    19000 | loss=0.2563  recon=0.1627  aux=2.997  fvu=0.05422  L0=16  dead=0.6021  lr=0.0001974  tok=7.782e+07  s/it=0.01526
+step    19100 | loss=0.2566  recon=0.1629  aux=2.998  fvu=0.0543  L0=16  dead=0.6024  lr=0.0001974  tok=7.823e+07  s/it=0.01561
+step    19200 | loss=0.2579  recon=0.1644  aux=2.991  fvu=0.0548  L0=16  dead=0.6042  lr=0.0001974  tok=7.864e+07  s/it=0.01524
+step    19300 | loss=0.2561  recon=0.1625  aux=2.994  fvu=0.05417  L0=16  dead=0.6033  lr=0.0001973  tok=7.905e+07  s/it=0.01524
+step    19400 | loss=0.2565  recon=0.163  aux=2.991  fvu=0.05433  L0=16  dead=0.6043  lr=0.0001973  tok=7.946e+07  s/it=0.01518
+step    19500 | loss=0.2573  recon=0.1637  aux=2.996  fvu=0.05456  L0=16  dead=0.6049  lr=0.0001973  tok=7.987e+07  s/it=0.0153
+step    19600 | loss=0.257  recon=0.1633  aux=2.997  fvu=0.05444  L0=16  dead=0.6044  lr=0.0001973  tok=8.028e+07  s/it=0.0151
+step    19700 | loss=0.2601  recon=0.1665  aux=2.996  fvu=0.0555  L0=16  dead=0.6044  lr=0.0001972  tok=8.069e+07  s/it=0.01526
+step    19800 | loss=0.2584  recon=0.1648  aux=2.996  fvu=0.05494  L0=16  dead=0.6049  lr=0.0001972  tok=8.11e+07  s/it=0.01521
+step    19900 | loss=0.2557  recon=0.1621  aux=2.996  fvu=0.05403  L0=16  dead=0.605  lr=0.0001972  tok=8.151e+07  s/it=0.01525
+step    20000 | loss=0.2554  recon=0.1619  aux=2.995  fvu=0.05395  L0=16  dead=0.605  lr=0.0001971  tok=8.192e+07  s/it=0.01521
+[ckpt] wrote out/clt_chemberta/ckpt_20000.pt
+step    20100 | loss=0.2551  recon=0.1616  aux=2.992  fvu=0.05386  L0=16  dead=0.6054  lr=0.0001971  tok=8.233e+07  s/it=0.01504
+step    20200 | loss=0.2576  recon=0.164  aux=2.995  fvu=0.05466  L0=16  dead=0.6045  lr=0.0001971  tok=8.274e+07  s/it=0.01525
+step    20300 | loss=0.2568  recon=0.1632  aux=2.995  fvu=0.05441  L0=16  dead=0.6053  lr=0.0001971  tok=8.315e+07  s/it=0.01512
+step    20400 | loss=0.257  recon=0.1635  aux=2.994  fvu=0.05449  L0=16  dead=0.6057  lr=0.000197  tok=8.356e+07  s/it=0.01537
+step    20500 | loss=0.2552  recon=0.1615  aux=2.996  fvu=0.05385  L0=16  dead=0.6046  lr=0.000197  tok=8.397e+07  s/it=0.01529
+step    20600 | loss=0.2575  recon=0.1639  aux=2.995  fvu=0.05463  L0=16  dead=0.6054  lr=0.000197  tok=8.438e+07  s/it=0.0153
+step    20700 | loss=0.2552  recon=0.1617  aux=2.992  fvu=0.05391  L0=16  dead=0.6057  lr=0.0001969  tok=8.479e+07  s/it=0.01525
+step    20800 | loss=0.2577  recon=0.1641  aux=2.995  fvu=0.0547  L0=16  dead=0.6052  lr=0.0001969  tok=8.52e+07  s/it=0.01521
+step    20900 | loss=0.2549  recon=0.1614  aux=2.994  fvu=0.05379  L0=16  dead=0.6054  lr=0.0001969  tok=8.561e+07  s/it=0.01507
+step    21000 | loss=0.2585  recon=0.1649  aux=2.995  fvu=0.05497  L0=16  dead=0.6054  lr=0.0001968  tok=8.602e+07  s/it=0.0152
+step    21100 | loss=0.2586  recon=0.1649  aux=2.996  fvu=0.05498  L0=16  dead=0.6056  lr=0.0001968  tok=8.643e+07  s/it=0.0152
+step    21200 | loss=0.2546  recon=0.1609  aux=2.997  fvu=0.05364  L0=16  dead=0.606  lr=0.0001968  tok=8.684e+07  s/it=0.01521
+step    21300 | loss=0.2515  recon=0.1579  aux=2.993  fvu=0.05265  L0=16  dead=0.6076  lr=0.0001967  tok=8.724e+07  s/it=0.01534
+step    21400 | loss=0.2541  recon=0.1605  aux=2.993  fvu=0.05351  L0=16  dead=0.6078  lr=0.0001967  tok=8.765e+07  s/it=0.01541
+step    21500 | loss=0.2561  recon=0.1625  aux=2.994  fvu=0.05417  L0=16  dead=0.6065  lr=0.0001967  tok=8.806e+07  s/it=0.01532
+step    21600 | loss=0.2532  recon=0.1597  aux=2.993  fvu=0.05322  L0=16  dead=0.6063  lr=0.0001966  tok=8.847e+07  s/it=0.01528
+step    21700 | loss=0.2519  recon=0.1584  aux=2.992  fvu=0.0528  L0=16  dead=0.6062  lr=0.0001966  tok=8.888e+07  s/it=0.0153
+step    21800 | loss=0.2537  recon=0.16  aux=2.997  fvu=0.05333  L0=16  dead=0.6058  lr=0.0001966  tok=8.929e+07  s/it=0.01524
+step    21900 | loss=0.2534  recon=0.1597  aux=2.997  fvu=0.05323  L0=16  dead=0.6073  lr=0.0001965  tok=8.97e+07  s/it=0.01537
+step    22000 | loss=0.2566  recon=0.163  aux=2.993  fvu=0.05434  L0=16  dead=0.6084  lr=0.0001965  tok=9.011e+07  s/it=0.01521
+step    22100 | loss=0.2544  recon=0.1608  aux=2.994  fvu=0.05361  L0=16  dead=0.6085  lr=0.0001965  tok=9.052e+07  s/it=0.01527
+step    22200 | loss=0.2527  recon=0.1591  aux=2.996  fvu=0.05303  L0=16  dead=0.6079  lr=0.0001964  tok=9.093e+07  s/it=0.015
+step    22300 | loss=0.2573  recon=0.1637  aux=2.996  fvu=0.05457  L0=16  dead=0.6083  lr=0.0001964  tok=9.134e+07  s/it=0.01531
+step    22400 | loss=0.2569  recon=0.1633  aux=2.993  fvu=0.05445  L0=16  dead=0.6086  lr=0.0001964  tok=9.175e+07  s/it=0.01507
+step    22500 | loss=0.2556  recon=0.1619  aux=2.997  fvu=0.05397  L0=16  dead=0.6087  lr=0.0001963  tok=9.216e+07  s/it=0.01524
+step    22600 | loss=0.2555  recon=0.1619  aux=2.995  fvu=0.05397  L0=16  dead=0.6087  lr=0.0001963  tok=9.257e+07  s/it=0.01526
+step    22700 | loss=0.254  recon=0.1604  aux=2.996  fvu=0.05348  L0=16  dead=0.6094  lr=0.0001963  tok=9.298e+07  s/it=0.01506
+step    22800 | loss=0.2559  recon=0.1623  aux=2.995  fvu=0.05411  L0=16  dead=0.61  lr=0.0001962  tok=9.339e+07  s/it=0.01528
+step    22900 | loss=0.2525  recon=0.1588  aux=2.997  fvu=0.05294  L0=16  dead=0.6095  lr=0.0001962  tok=9.38e+07  s/it=0.01522
+step    23000 | loss=0.2564  recon=0.1628  aux=2.995  fvu=0.05426  L0=16  dead=0.6109  lr=0.0001962  tok=9.421e+07  s/it=0.01526
+step    23100 | loss=0.2542  recon=0.1607  aux=2.992  fvu=0.05358  L0=16  dead=0.6095  lr=0.0001961  tok=9.462e+07  s/it=0.01529
+step    23200 | loss=0.2546  recon=0.161  aux=2.996  fvu=0.05366  L0=16  dead=0.6092  lr=0.0001961  tok=9.503e+07  s/it=0.01518
+step    23300 | loss=0.2541  recon=0.1605  aux=2.996  fvu=0.05351  L0=16  dead=0.6091  lr=0.0001961  tok=9.544e+07  s/it=0.01527
+step    23400 | loss=0.2571  recon=0.1635  aux=2.997  fvu=0.0545  L0=16  dead=0.6096  lr=0.000196  tok=9.585e+07  s/it=0.01539
+step    23500 | loss=0.2546  recon=0.1609  aux=2.997  fvu=0.05365  L0=16  dead=0.6105  lr=0.000196  tok=9.626e+07  s/it=0.01542
+step    23600 | loss=0.2549  recon=0.1612  aux=2.997  fvu=0.05375  L0=16  dead=0.6106  lr=0.000196  tok=9.667e+07  s/it=0.01524
+step    23700 | loss=0.2569  recon=0.1633  aux=2.995  fvu=0.05445  L0=16  dead=0.6102  lr=0.0001959  tok=9.708e+07  s/it=0.01525
+step    23800 | loss=0.2544  recon=0.1608  aux=2.995  fvu=0.05359  L0=16  dead=0.6096  lr=0.0001959  tok=9.748e+07  s/it=0.01528
+step    23900 | loss=0.2539  recon=0.1602  aux=2.996  fvu=0.05342  L0=16  dead=0.609  lr=0.0001959  tok=9.789e+07  s/it=0.01528
+step    24000 | loss=0.2531  recon=0.1595  aux=2.995  fvu=0.05318  L0=16  dead=0.6096  lr=0.0001958  tok=9.83e+07  s/it=0.01559
+step    24100 | loss=0.2525  recon=0.1589  aux=2.996  fvu=0.05297  L0=16  dead=0.6095  lr=0.0001958  tok=9.871e+07  s/it=0.01531
+step    24200 | loss=0.2549  recon=0.1613  aux=2.996  fvu=0.05377  L0=16  dead=0.6098  lr=0.0001957  tok=9.912e+07  s/it=0.01522
+step    24300 | loss=0.253  recon=0.1594  aux=2.995  fvu=0.05313  L0=16  dead=0.61  lr=0.0001957  tok=9.953e+07  s/it=0.0153
+step    24400 | loss=0.2527  recon=0.1591  aux=2.996  fvu=0.05303  L0=16  dead=0.6087  lr=0.0001957  tok=9.994e+07  s/it=0.01517
+step    24500 | loss=0.2526  recon=0.159  aux=2.996  fvu=0.05299  L0=16  dead=0.6094  lr=0.0001956  tok=1.004e+08  s/it=0.01527
+step    24600 | loss=0.2501  recon=0.1565  aux=2.995  fvu=0.05216  L0=16  dead=0.6101  lr=0.0001956  tok=1.008e+08  s/it=0.01526
+step    24700 | loss=0.253  recon=0.1595  aux=2.994  fvu=0.05315  L0=16  dead=0.61  lr=0.0001956  tok=1.012e+08  s/it=0.01515
+step    24800 | loss=0.2551  recon=0.1616  aux=2.994  fvu=0.05386  L0=16  dead=0.6101  lr=0.0001955  tok=1.016e+08  s/it=0.01532
+step    24900 | loss=0.2517  recon=0.1581  aux=2.994  fvu=0.0527  L0=16  dead=0.6097  lr=0.0001955  tok=1.02e+08  s/it=0.01517
+step    25000 | loss=0.2548  recon=0.1612  aux=2.996  fvu=0.05373  L0=16  dead=0.6092  lr=0.0001955  tok=1.024e+08  s/it=0.01522
+[ckpt] wrote out/clt_chemberta/ckpt_25000.pt
+step    25100 | loss=0.2527  recon=0.1591  aux=2.995  fvu=0.05305  L0=16  dead=0.6089  lr=0.0001954  tok=1.028e+08  s/it=0.01524
+step    25200 | loss=0.2524  recon=0.1588  aux=2.996  fvu=0.05293  L0=16  dead=0.6094  lr=0.0001954  tok=1.032e+08  s/it=0.0153
+step    25300 | loss=0.2531  recon=0.1595  aux=2.995  fvu=0.05317  L0=16  dead=0.6095  lr=0.0001953  tok=1.036e+08  s/it=0.01532
+step    25400 | loss=0.256  recon=0.1624  aux=2.996  fvu=0.05414  L0=16  dead=0.6096  lr=0.0001953  tok=1.04e+08  s/it=0.01513
+step    25500 | loss=0.2557  recon=0.1621  aux=2.996  fvu=0.05403  L0=16  dead=0.61  lr=0.0001953  tok=1.044e+08  s/it=0.01518
+step    25600 | loss=0.2536  recon=0.1599  aux=2.997  fvu=0.05331  L0=16  dead=0.6108  lr=0.0001952  tok=1.049e+08  s/it=0.01536
+step    25700 | loss=0.25  recon=0.1564  aux=2.997  fvu=0.05212  L0=16  dead=0.6121  lr=0.0001952  tok=1.053e+08  s/it=0.01548
+step    25800 | loss=0.2525  recon=0.1589  aux=2.994  fvu=0.05298  L0=16  dead=0.6115  lr=0.0001951  tok=1.057e+08  s/it=0.01535
+step    25900 | loss=0.2535  recon=0.1599  aux=2.994  fvu=0.05331  L0=16  dead=0.6113  lr=0.0001951  tok=1.061e+08  s/it=0.01531
+step    26000 | loss=0.2524  recon=0.1588  aux=2.995  fvu=0.05294  L0=16  dead=0.6109  lr=0.0001951  tok=1.065e+08  s/it=0.01535
+step    26100 | loss=0.2513  recon=0.1577  aux=2.996  fvu=0.05257  L0=16  dead=0.6102  lr=0.000195  tok=1.069e+08  s/it=0.01544
+step    26200 | loss=0.2511  recon=0.1575  aux=2.996  fvu=0.05251  L0=16  dead=0.6111  lr=0.000195  tok=1.073e+08  s/it=0.01541
+step    26300 | loss=0.2522  recon=0.1586  aux=2.995  fvu=0.05286  L0=16  dead=0.6116  lr=0.0001949  tok=1.077e+08  s/it=0.0154
+step    26400 | loss=0.251  recon=0.1575  aux=2.992  fvu=0.0525  L0=16  dead=0.6123  lr=0.0001949  tok=1.081e+08  s/it=0.01555
+step    26500 | loss=0.2521  recon=0.1585  aux=2.995  fvu=0.05285  L0=16  dead=0.6125  lr=0.0001949  tok=1.085e+08  s/it=0.01549
+step    26600 | loss=0.2542  recon=0.1605  aux=2.997  fvu=0.05351  L0=16  dead=0.6119  lr=0.0001948  tok=1.09e+08  s/it=0.0159
+step    26700 | loss=0.2535  recon=0.16  aux=2.992  fvu=0.05334  L0=16  dead=0.6124  lr=0.0001948  tok=1.094e+08  s/it=0.01547
+step    26800 | loss=0.2543  recon=0.1607  aux=2.995  fvu=0.05358  L0=16  dead=0.6133  lr=0.0001947  tok=1.098e+08  s/it=0.01555
+step    26900 | loss=0.2522  recon=0.1586  aux=2.995  fvu=0.05287  L0=16  dead=0.613  lr=0.0001947  tok=1.102e+08  s/it=0.01567
+step    27000 | loss=0.2538  recon=0.1601  aux=2.998  fvu=0.05337  L0=16  dead=0.6133  lr=0.0001947  tok=1.106e+08  s/it=0.01546
+step    27100 | loss=0.2502  recon=0.1566  aux=2.994  fvu=0.05221  L0=16  dead=0.6135  lr=0.0001946  tok=1.11e+08  s/it=0.01527
+step    27200 | loss=0.2507  recon=0.1572  aux=2.992  fvu=0.0524  L0=16  dead=0.6134  lr=0.0001946  tok=1.114e+08  s/it=0.01532
+step    27300 | loss=0.2495  recon=0.1559  aux=2.994  fvu=0.05197  L0=16  dead=0.6124  lr=0.0001945  tok=1.118e+08  s/it=0.0154
+step    27400 | loss=0.25  recon=0.1564  aux=2.996  fvu=0.05214  L0=16  dead=0.6115  lr=0.0001945  tok=1.122e+08  s/it=0.01553
+step    27500 | loss=0.2504  recon=0.1568  aux=2.995  fvu=0.05227  L0=16  dead=0.6118  lr=0.0001945  tok=1.126e+08  s/it=0.0155
+step    27600 | loss=0.2521  recon=0.1585  aux=2.995  fvu=0.05283  L0=16  dead=0.612  lr=0.0001944  tok=1.13e+08  s/it=0.0153
+step    27700 | loss=0.2521  recon=0.1585  aux=2.993  fvu=0.05284  L0=16  dead=0.6121  lr=0.0001944  tok=1.135e+08  s/it=0.01522
+step    27800 | loss=0.2487  recon=0.1551  aux=2.994  fvu=0.0517  L0=16  dead=0.6109  lr=0.0001943  tok=1.139e+08  s/it=0.01548
+step    27900 | loss=0.2512  recon=0.1575  aux=2.997  fvu=0.05251  L0=16  dead=0.6108  lr=0.0001943  tok=1.143e+08  s/it=0.01556
+step    28000 | loss=0.2491  recon=0.1554  aux=2.997  fvu=0.05181  L0=16  dead=0.6118  lr=0.0001943  tok=1.147e+08  s/it=0.0155
+step    28100 | loss=0.2508  recon=0.1573  aux=2.991  fvu=0.05244  L0=16  dead=0.6122  lr=0.0001942  tok=1.151e+08  s/it=0.01566
+step    28200 | loss=0.2531  recon=0.1595  aux=2.993  fvu=0.05318  L0=16  dead=0.6112  lr=0.0001942  tok=1.155e+08  s/it=0.01558
+step    28300 | loss=0.25  recon=0.1564  aux=2.996  fvu=0.05212  L0=16  dead=0.6105  lr=0.0001941  tok=1.159e+08  s/it=0.01536
+step    28400 | loss=0.2504  recon=0.1568  aux=2.995  fvu=0.05228  L0=16  dead=0.6116  lr=0.0001941  tok=1.163e+08  s/it=0.01574
+step    28500 | loss=0.2508  recon=0.1572  aux=2.996  fvu=0.0524  L0=16  dead=0.6113  lr=0.000194  tok=1.167e+08  s/it=0.01552
+step    28600 | loss=0.2516  recon=0.1581  aux=2.995  fvu=0.05269  L0=16  dead=0.6114  lr=0.000194  tok=1.171e+08  s/it=0.01556
+step    28700 | loss=0.2526  recon=0.159  aux=2.995  fvu=0.05299  L0=16  dead=0.6113  lr=0.000194  tok=1.176e+08  s/it=0.01551
+step    28800 | loss=0.2502  recon=0.1565  aux=2.997  fvu=0.05218  L0=16  dead=0.6111  lr=0.0001939  tok=1.18e+08  s/it=0.01537
+step    28900 | loss=0.2533  recon=0.1598  aux=2.99  fvu=0.05328  L0=16  dead=0.6112  lr=0.0001939  tok=1.184e+08  s/it=0.01518
+step    29000 | loss=0.2515  recon=0.1579  aux=2.994  fvu=0.05264  L0=16  dead=0.6105  lr=0.0001938  tok=1.188e+08  s/it=0.01555
+step    29100 | loss=0.251  recon=0.1574  aux=2.996  fvu=0.05246  L0=16  dead=0.6099  lr=0.0001938  tok=1.192e+08  s/it=0.01556
+step    29200 | loss=0.2533  recon=0.1596  aux=2.996  fvu=0.05321  L0=16  dead=0.61  lr=0.0001937  tok=1.196e+08  s/it=0.01565
+step    29300 | loss=0.2519  recon=0.1584  aux=2.993  fvu=0.05279  L0=16  dead=0.6104  lr=0.0001937  tok=1.2e+08  s/it=0.01534
+step    29400 | loss=0.2509  recon=0.1574  aux=2.992  fvu=0.05246  L0=16  dead=0.6092  lr=0.0001936  tok=1.204e+08  s/it=0.01533
+step    29500 | loss=0.252  recon=0.1584  aux=2.994  fvu=0.0528  L0=16  dead=0.6089  lr=0.0001936  tok=1.208e+08  s/it=0.01545
+step    29600 | loss=0.2516  recon=0.158  aux=2.994  fvu=0.05267  L0=16  dead=0.608  lr=0.0001936  tok=1.212e+08  s/it=0.0155
+step    29700 | loss=0.2531  recon=0.1595  aux=2.995  fvu=0.05316  L0=16  dead=0.6076  lr=0.0001935  tok=1.217e+08  s/it=0.01553
+step    29800 | loss=0.2558  recon=0.1622  aux=2.997  fvu=0.05405  L0=16  dead=0.6089  lr=0.0001935  tok=1.221e+08  s/it=0.01537
+step    29900 | loss=0.2487  recon=0.1551  aux=2.997  fvu=0.05169  L0=16  dead=0.6096  lr=0.0001934  tok=1.225e+08  s/it=0.01534

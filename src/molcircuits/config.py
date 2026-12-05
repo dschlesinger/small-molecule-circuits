@@ -100,7 +100,7 @@ class CLTConfig:
     d_model: int | None = None
     n_layers: int | None = None
     # d_latent = expansion_factor * d_model unless d_latent is given explicitly.
-    expansion_factor: int = 10
+    expansion_factor: int = 4
     d_latent: int | None = None
     # TopK sparsity, per layer, per token.
     k: int = 16

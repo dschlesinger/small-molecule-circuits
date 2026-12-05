@@ -35,7 +35,9 @@ data:
   repeat: true
 
 clt:
-  expansion_factor: 10     # d_latent = 10 * d_model = 7680
+  expansion_factor: 4      # d_latent = 4 * d_model = 1536 for ChemBERTa (d_model=384).
+                         # Was 10 (3840); a 30k-step run left 61% of those latents dead,
+                         # i.e. only ~1500 were ever used, so 4x matches observed demand.
   d_latent: null           # explicit override; null -> expansion_factor * d_model
   k: 16                    # TopK latents per layer per token
   activation: topk         # topk | batchtopk
