@@ -88,15 +88,35 @@ and runs 50 real training steps through every code path — hooks, activation
 buffer, TopK, cross-layer decode, auxiliary loss, checkpointing. The numbers mean
 nothing; it only proves the pipeline runs.
 
-**2. Train for real.** Put one SMILES per line in `data/smiles.txt` (or set
-`data.source: hf` with `data.hf_name: sagawa/ZINC-canonicalized`), then:
+**2. Get data.**
+
+```bash
+python scripts/download_smiles.py --list          # verified corpora + probe tasks
+python scripts/download_smiles.py --dataset zinc -n 5000000 -o data/smiles.txt
+```
+
+| key | dataset | rows | kind |
+|-----|---------|------|------|
+| `zinc` | `sagawa/ZINC-canonicalized` | 23.0M | pretraining, already canonical |
+| `moses` | `katielink/moses` | 1.9M | pretraining, drug-like, filtered |
+| `guacamol` | `jxie/guacamol` | 1.6M | pretraining, ChEMBL-derived |
+| `bbbp` / `esol` / `lipo` / `hiv` | `scikit-fingerprints/MoleculeNet_*` | 1–41k | labeled probe tasks |
+
+5M ZINC molecules is the scale the paper used for proteins; expect ~350 MB and
+roughly 20 minutes over a good connection. Add `--canonicalize --dedup` to parse
+everything through RDKit first (~10k molecules/s, so only worth it for the
+smaller corpora or an overnight run). The trainer can also stream straight from
+the Hub with `data.source: hf`, but a local file is better on a cluster where
+compute nodes have no outbound network.
+
+**3. Train for real.**
 
 ```bash
 python scripts/train_clt.py --config configs/chemberta_clt.yaml
 python scripts/train_clt.py --config configs/chemberta_plt.yaml   # baseline
 ```
 
-**3. Override anything** from the command line (dotted paths, YAML-parsed
+**4. Override anything** from the command line (dotted paths, YAML-parsed
 values, unknown keys fail loudly):
 
 ```bash
@@ -106,13 +126,13 @@ python scripts/train_clt.py --config configs/chemberta_clt.yaml \
     --override train.wandb.enabled=true
 ```
 
-**4. Resume:**
+**5. Resume:**
 
 ```bash
 python scripts/train_clt.py --config configs/chemberta_clt.yaml --resume auto
 ```
 
-**5. Evaluate:**
+**6. Evaluate:**
 
 ```bash
 # latent labels + canonical-SMILES invariance + replacement model

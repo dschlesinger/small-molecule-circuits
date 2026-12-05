@@ -7,7 +7,8 @@ Supported ``DataConfig.source`` values:
     name column) or a ``.csv``/``.tsv`` with a SMILES column.
 ``"hf"``
     Any HuggingFace dataset, streamed by default (e.g. ``sagawa/ZINC-canonicalized``,
-    ``HoangHa/ZINC-250k``, ``scikit-fingerprints/MoleculeNet_*``).
+    ``katielink/moses``, ``scikit-fingerprints/MoleculeNet_*``). See
+    scripts/download_smiles.py for verified names, columns and row counts.
 ``"inline"``
     A literal list in the YAML -- used by the CPU smoke config.
 
