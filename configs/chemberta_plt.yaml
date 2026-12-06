@@ -51,7 +51,17 @@ clt:
   seed: 0
 
 train:
-  steps: 250000
+  # 150k, not 250k. Measured on the 250k wd=0 run (clt_wd0_x10, job 9115604):
+  # fvu was within 1.1% of its final value by step 150k (0.03263 vs 0.03229),
+  # and the whole 150k->250k gain of +0.92% is one standard deviation of the
+  # batch-to-batch noise (+-0.00031). Dead latents moved 32.7% -> 32.4% over
+  # the same span. Half the run, ~2.3 GPU-hours, for nothing measurable.
+  #
+  # Shorten the budget rather than early-stopping: lr_schedule is cosine over
+  # *these* steps, so halting a 250k run at 150k leaves you at lr=7e-5, mid-
+  # anneal and not converged -- strictly worse than a 150k run whose cosine
+  # has fully decayed. The anneal is what buys the last fraction of a percent.
+  steps: 150000
   lr: 0.0002
   betas: [0.9, 0.999]
   eps: 1.0e-8
@@ -83,9 +93,9 @@ train:
 
   out_dir: out/plt_chemberta
   log_every: 100
-  ckpt_every: 5000
+  ckpt_every: 10000
   eval_every: 5000
-  keep_last_n_ckpts: 3
+  keep_last_n_ckpts: 0      # 0 = keep every checkpoint (trainer._prune_checkpoints returns early)
   metrics_file: metrics.jsonl
 
   wandb:

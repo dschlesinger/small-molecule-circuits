@@ -154,7 +154,7 @@ class WandbConfig:
 class TrainConfig:
     """Optimisation + activation-buffer settings."""
 
-    steps: int = 250_000
+    steps: int = 150_000
     lr: float = 2e-4
     betas: tuple[float, float] = (0.9, 0.999)
     eps: float = 1e-8
@@ -184,9 +184,9 @@ class TrainConfig:
 
     out_dir: str = "out/clt_chemberta"
     log_every: int = 100
-    ckpt_every: int = 5_000
+    ckpt_every: int = 10_000
     eval_every: int = 5_000
-    keep_last_n_ckpts: int = 3
+    keep_last_n_ckpts: int = 0  # 0 = never prune
     metrics_file: str = "metrics.jsonl"
 
     wandb: WandbConfig = field(default_factory=WandbConfig)
