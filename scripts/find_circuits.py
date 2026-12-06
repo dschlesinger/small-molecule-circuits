@@ -80,7 +80,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--device", default="cpu")
     p.add_argument("--batch-size", type=int, default=32)
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--test-frac", type=float, default=0.2)
+    p.add_argument("--test-frac", type=float, default=0.2,
+                   help="held-out test fraction; scored once, after k is fixed")
+    p.add_argument("--select-frac", type=float, default=0.17,
+                   help="fraction used to choose the circuit size k. Kept separate "
+                        "from test so the reported score is not a maximum over "
+                        "candidates. Set to 0 for the old two-way behaviour, which "
+                        "reports an optimistically biased circuit score.")
     p.add_argument(
         "--threshold",
         type=float,
@@ -128,14 +134,26 @@ def read_pxr_csv(path: str, smiles_col: str, target_col: str) -> tuple[list[str]
 
 
 def scaffold_split(
-    smiles: list[str], test_frac: float = 0.2, seed: int = 0
-) -> tuple[np.ndarray, np.ndarray, dict[str, int]]:
-    """Bemis-Murcko scaffold split: no scaffold appears on both sides.
+    smiles: list[str],
+    select_frac: float = 0.17,
+    test_frac: float = 0.2,
+    seed: int = 0,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, int]]:
+    """Bemis-Murcko scaffold split into train / select / test.
 
-    Scaffold *groups* are shuffled with ``seed`` and poured into the train side
-    until it is full, so the split is random over scaffolds but never over
-    molecules. Molecules RDKit cannot parse, and acyclic molecules (empty
-    scaffold), are each treated as their own singleton group.
+    No scaffold appears in more than one of the three parts. Scaffold *groups*
+    are shuffled with ``seed`` and poured into test, then select, then train,
+    so the split is random over scaffolds but never over molecules. Molecules
+    RDKit cannot parse, and acyclic molecules (empty scaffold), are each
+    treated as their own singleton group.
+
+    Three parts, not two, because the circuit size ``k`` is *chosen* by
+    searching for the smallest prefix that clears a score threshold. Scoring
+    those candidates on the same set the final number is reported on is
+    selection on the validation set, and it biases that number upward by an
+    amount nobody can estimate after the fact. So: fit the probe on ``train``,
+    choose ``k`` on ``select``, and report on ``test``, which nothing touches
+    until the circuit is already fixed.
     """
     rng = np.random.default_rng(seed)
     groups: dict[str, list[int]] = {}
@@ -154,11 +172,15 @@ def scaffold_split(
     keys = sorted(groups)
     rng.shuffle(keys)
     n_test_target = int(round(test_frac * len(smiles)))
+    n_select_target = int(round(select_frac * len(smiles)))
     test_idx: list[int] = []
+    select_idx: list[int] = []
     train_idx: list[int] = []
     for key in keys:
         if len(test_idx) < n_test_target:
             test_idx.extend(groups[key])
+        elif len(select_idx) < n_select_target:
+            select_idx.extend(groups[key])
         else:
             train_idx.extend(groups[key])
     stats = {
@@ -166,7 +188,12 @@ def scaffold_split(
         "n_unparsed": n_unparsed,
         "largest_group": max(len(v) for v in groups.values()),
     }
-    return np.array(sorted(train_idx)), np.array(sorted(test_idx)), stats
+    return (
+        np.array(sorted(train_idx)),
+        np.array(sorted(select_idx)),
+        np.array(sorted(test_idx)),
+        stats,
+    )
 
 
 # ======================================================================================
@@ -293,12 +320,24 @@ def main(argv: list[str] | None = None) -> int:
     smiles, y = read_pxr_csv(args.csv, args.smiles_column, args.target_column)
     if args.max_molecules:
         smiles, y = smiles[: args.max_molecules], y[: args.max_molecules]
-    tr, te, split_stats = scaffold_split(smiles, test_frac=args.test_frac, seed=args.seed)
+    tr, se, te, split_stats = scaffold_split(
+        smiles, select_frac=args.select_frac, test_frac=args.test_frac, seed=args.seed
+    )
     print(f"data   : {len(smiles)} molecules, target {args.target_column} "
           f"[{y.min():.2f}, {y.max():.2f}] mean={y.mean():.2f} sd={y.std():.2f}")
-    print(f"split  : scaffold, {len(tr)} train / {len(te)} val, "
+    print(f"split  : scaffold, {len(tr)} train / {len(se)} select / {len(te)} test, "
           f"{split_stats['n_scaffold_groups']} scaffold groups "
           f"(largest {split_stats['largest_group']} molecules)")
+    two_way = len(se) == 0
+    if two_way:
+        # --select-frac 0, or a dataset too small to spare a third part.
+        se = te
+        print("         !! select set is EMPTY, falling back to two-way: k will be "
+              "chosen on the same molecules the circuit is scored on. The reported "
+              "circuit score is then a maximum over ~10 candidates and is "
+              "optimistically biased. Use --select-frac > 0 for a clean number.")
+    else:
+        print("         k is chosen on select; test is untouched until the circuit is fixed")
 
     # ---- 3. features --------------------------------------------------------------
     print("features: encoding latents ...", flush=True)
@@ -312,9 +351,14 @@ def main(argv: list[str] | None = None) -> int:
 
     # ---- 4. probes ------------------------------------------------------------------
     print("probes : fitting ...", flush=True)
+    # Two readings of every probe: on `select` (which the k-search consumes, so
+    # anything derived from it is optimistic) and on `test` (untouched). The
+    # target for the search has to come from `select`, because the search runs
+    # against `select`; the headline numbers are the `test` ones.
     full_scores, full_model, full_scaler = fit_ridge(
         Xlat[tr], y[tr], Xlat[te], y[te], return_parts=True
     )
+    full_scores_sel = fit_ridge(Xlat[tr], y[tr], Xlat[se], y[se])
     base_final = fit_ridge(Xfinal[tr], y[tr], Xfinal[te], y[te])
     base_mlp = fit_ridge(Xmlp[tr], y[tr], Xmlp[te], y[te])
     # Latents restricted to the live set -- the honest denominator for "fraction
@@ -322,12 +366,12 @@ def main(argv: list[str] | None = None) -> int:
     live_cols = np.flatnonzero(live.reshape(-1).numpy())
     live_scores = fit_ridge(Xlat[:, live_cols][tr], y[tr], Xlat[:, live_cols][te], y[te])
 
-    print(f"  latents (all {L * F})     val spearman={full_scores['spearman']:.4f} "
-          f"r2={full_scores['r2']:.4f}")
-    print(f"  latents (live {n_live})   val spearman={live_scores['spearman']:.4f}")
-    print(f"  hidden: final layer      val spearman={base_final['spearman']:.4f} "
+    print(f"  latents (all {L * F})     test spearman={full_scores['spearman']:.4f} "
+          f"r2={full_scores['r2']:.4f}   (select {full_scores_sel['spearman']:.4f})")
+    print(f"  latents (live {n_live})   test spearman={live_scores['spearman']:.4f}")
+    print(f"  hidden: final layer      test spearman={base_final['spearman']:.4f} "
           f"r2={base_final['r2']:.4f}")
-    print(f"  hidden: all MLP inputs   val spearman={base_mlp['spearman']:.4f} "
+    print(f"  hidden: all MLP inputs   test spearman={base_mlp['spearman']:.4f} "
           f"r2={base_mlp['r2']:.4f}")
 
     # ---- 5. attribution --------------------------------------------------------------
@@ -347,22 +391,24 @@ def main(argv: list[str] | None = None) -> int:
     # ---- 6. greedy circuit search ------------------------------------------------------
     order = np.argsort(-attr.mean_abs.reshape(-1).numpy()[live_cols])
     ranked = live_cols[order]  # flat indices, best first
-    target = args.threshold * full_scores["spearman"]
+    # Target and search both live on `select`, never on `test`.
+    target = args.threshold * full_scores_sel["spearman"]
     # A "fraction of the full score" threshold is only meaningful if the full
     # score is meaningful. With Spearman <= 0 the target is <= 0 and literally
     # any single latent clears it, which would manufacture a 1-latent "circuit"
     # out of a broken probe.
     MIN_USABLE_SPEARMAN = 0.10
     probe_usable = bool(
-        np.isfinite(full_scores["spearman"]) and full_scores["spearman"] >= MIN_USABLE_SPEARMAN
+        np.isfinite(full_scores_sel["spearman"])
+        and full_scores_sel["spearman"] >= MIN_USABLE_SPEARMAN
     )
     if not probe_usable:
-        print(f"  !! full-latent val Spearman is {full_scores['spearman']:.4f} "
+        print(f"  !! full-latent select Spearman is {full_scores_sel['spearman']:.4f} "
               f"(< {MIN_USABLE_SPEARMAN}). The probe does not predict pEC50 on this "
               "scaffold split, so a '70% of full' circuit threshold is meaningless. "
               "Running the size sweep anyway, for the curve, but NOT reporting a circuit.")
-    print(f"circuit: target val spearman >= {args.threshold:.0%} x "
-          f"{full_scores['spearman']:.4f} = {target:.4f}")
+    print(f"circuit: target SELECT spearman >= {args.threshold:.0%} x "
+          f"{full_scores_sel['spearman']:.4f} = {target:.4f}")
 
     curve: list[dict] = []
     cache: dict[int, float] = {}
@@ -372,10 +418,13 @@ def main(argv: list[str] | None = None) -> int:
         if k in cache:
             return cache[k]
         cols = ranked[:k]
-        s = fit_ridge(Xlat[:, cols][tr], y[tr], Xlat[:, cols][te], y[te])
+        # Scored on `select`. This function is called ~10 times by the search,
+        # so its output is a maximum over candidates and must not touch `test`.
+        s = fit_ridge(Xlat[:, cols][tr], y[tr], Xlat[:, cols][se], y[se])
         cache[k] = s["spearman"]
-        curve.append({"k": k, **{m: s[m] for m in ("spearman", "pearson", "r2", "rmse", "alpha")}})
-        print(f"    k={k:<6} spearman={s['spearman']:.4f} r2={s['r2']:+.4f}", flush=True)
+        curve.append({"k": k, "on": "select",
+                      **{m: s[m] for m in ("spearman", "pearson", "r2", "rmse", "alpha")}})
+        print(f"    k={k:<6} select spearman={s['spearman']:.4f} r2={s['r2']:+.4f}", flush=True)
         return s["spearman"]
 
     grid = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048]
@@ -409,12 +458,27 @@ def main(argv: list[str] | None = None) -> int:
 
     circuit_cols = ranked[: (hit or len(ranked))]
     circuit_latents = [(int(c // F), int(c % F)) for c in circuit_cols]
+    # The circuit is now fixed. Only here does `test` get used, exactly once.
     circuit_scores = fit_ridge(
         Xlat[:, circuit_cols][tr], y[tr], Xlat[:, circuit_cols][te], y[te]
+    )
+    circuit_scores_sel = fit_ridge(
+        Xlat[:, circuit_cols][tr], y[tr], Xlat[:, circuit_cols][se], y[se]
     )
     layer_hist = [sum(1 for l, _ in circuit_latents if l == li) for li in range(L)]
     print(f"  per-layer circuit latents: {layer_hist} "
           f"(live per layer {per_layer_live})")
+    sel_s, test_s = circuit_scores_sel["spearman"], circuit_scores["spearman"]
+    print(f"  circuit spearman: select={sel_s:.4f} (search picked k here) "
+          f"-> TEST={test_s:.4f}")
+    print(f"  selection optimism: {sel_s - test_s:+.4f} "
+          f"({'select was optimistic' if sel_s > test_s else 'test held up'}); "
+          f"report the test number")
+    # Same comparison for the full-latent probe, so the circuit's drop can be
+    # read against the drop you get with no selection at all.
+    fs_sel, fs_test = full_scores_sel["spearman"], full_scores["spearman"]
+    print(f"  (full-latent probe for reference: select={fs_sel:.4f} "
+          f"test={fs_test:.4f}, gap {fs_sel - fs_test:+.4f} with no k-selection)")
 
     # ---- 7. verification ----------------------------------------------------------------
     print("verify : attribution vs real ablation ...", flush=True)
@@ -484,13 +548,17 @@ def main(argv: list[str] | None = None) -> int:
         "csv": str(args.csv),
         "seed": args.seed,
         "split": {"kind": "scaffold_murcko", "test_frac": args.test_frac,
-                  "n_train": int(len(tr)), "n_val": int(len(te)), **split_stats},
+                  "select_frac": args.select_frac, "two_way_fallback": two_way,
+                  "n_train": int(len(tr)), "n_select": int(len(se)),
+                  "n_test": int(len(te)), **split_stats},
         "clt": {"n_layers": L, "d_model": clt.d_model, "d_latent": F, "k": clt.k,
                 "cross_layer": clt.cross_layer},
         "live_latents": {"n": n_live, "total": L * F, "fraction": n_live / (L * F),
                          "per_layer": per_layer_live},
         "probes": {
+            "scored_on": "test" if not two_way else "test (== select, two-way fallback)",
             "latents_all": full_scores,
+            "latents_all_on_select": full_scores_sel,
             "latents_live": live_scores,
             "hidden_final_layer": base_final,
             "hidden_mlp_inputs_all_layers": base_mlp,
@@ -506,6 +574,13 @@ def main(argv: list[str] | None = None) -> int:
             "fraction_of_all": len(circuit_cols) / (L * F),
             "per_layer": layer_hist,
             "scores": circuit_scores,
+            "scores_on_select": circuit_scores_sel,
+            "selection_optimism_spearman":
+                circuit_scores_sel["spearman"] - circuit_scores["spearman"],
+            "full_probe_select_minus_test_spearman":
+                full_scores_sel["spearman"] - full_scores["spearman"],
+            "target_measured_on": "select",
+            "scores_measured_on": "test",
             "latents": [[l, i] for l, i in circuit_latents],
             "size_curve": curve,
         },
@@ -547,10 +622,23 @@ def render_report(d: dict) -> str:
     A("## Split")
     A("")
     A(f"Bemis-Murcko **scaffold** split (not random): {d['split']['n_train']} train / "
-      f"{d['split']['n_val']} val across {d['split']['n_scaffold_groups']} scaffold groups; "
+      f"{d['split']['n_select']} select / {d['split']['n_test']} test across "
+      f"{d['split']['n_scaffold_groups']} scaffold groups; "
       f"largest group {d['split']['largest_group']} molecules.")
     A("")
-    A("## Probes (val Spearman, scaffold split)")
+    if d['split'].get('two_way_fallback'):
+        A("> **Two-way fallback in effect.** The select set was empty, so the circuit "
+          "size `k` was chosen on the same molecules the circuit is scored on. Every "
+          "circuit number below is a maximum over ~10 candidates and is optimistically "
+          "biased. Rerun with `--select-frac > 0`.")
+    else:
+        A("Three parts, not two: the probe is fit on **train**, the circuit size `k` is "
+          "chosen on **select**, and **test** is scored once, after the circuit is "
+          "fixed. The search evaluates ~10 candidate values of `k`, so scoring them on "
+          "the set the result is reported against would make that result a maximum "
+          "over candidates rather than an estimate.")
+    A("")
+    A("## Probes (test Spearman, scaffold split)")
     A("")
     A("| feature set | dims | Spearman | Pearson | R2 | RMSE |")
     A("|---|---:|---:|---:|---:|---:|")
@@ -601,7 +689,18 @@ def render_report(d: dict) -> str:
           f"**{c['size']} latents** = {c['fraction_of_live']:.2%} of the live latent space, "
           f"{c['fraction_of_all']:.2%} of all {lv['total']}.")
     A("")
-    A(f"Circuit probe: Spearman {f(c['scores']['spearman'])}, R2 {f(c['scores']['r2'])}.")
+    A(f"Circuit probe on **test**: Spearman {f(c['scores']['spearman'])}, "
+      f"R2 {f(c['scores']['r2'])}.")
+    A("")
+    opt = c.get('selection_optimism_spearman')
+    if opt is not None:
+        A(f"On **select** (where `k` was chosen) it scores "
+          f"{f(c['scores_on_select']['spearman'])}, so selecting `k` bought "
+          f"{f(opt)} of Spearman that does not generalise. For reference the "
+          f"full-latent probe, which involves no selection at all, moves "
+          f"{f(c['full_probe_select_minus_test_spearman'])} between the same two sets "
+          "-- the difference between those two gaps is the part attributable to "
+          "choosing `k`, rather than to the two sets simply being different molecules.")
     A("")
     A(f"Per layer: {c['per_layer']} (live per layer {lv['per_layer']}).")
     A("")
@@ -610,7 +709,7 @@ def render_report(d: dict) -> str:
     A("The probe is **refitted** on each prefix, so column k is both "
       "\"keep the top k\" and \"prune the bottom (n_live - k)\".")
     A("")
-    A("| k | val Spearman | R2 |")
+    A("| k | select Spearman | R2 |")
     A("|---:|---:|---:|")
     for row in c["size_curve"]:
         A(f"| {row['k']} | {f(row['spearman'])} | {f(row['r2'])} |")
