@@ -248,12 +248,64 @@ def test_aux_loss_is_zero_without_dead_latents_and_positive_with_them():
 
     no_dead = torch.zeros(L, F, dtype=torch.bool)
     err = (y - out.yhat).detach()
-    assert float(aux_dead_latent_loss(clt, out.preacts, err, no_dead)) == 0.0
+    y_scale = y.pow(2).sum(dim=-1).mean(dim=-1)
+    assert float(aux_dead_latent_loss(clt, out.preacts, err, no_dead, y_scale)) == 0.0
 
     some_dead = torch.zeros(L, F, dtype=torch.bool)
     some_dead[:, :8] = True
-    val = aux_dead_latent_loss(clt, out.preacts, err, some_dead, k_aux=4)
+    val = aux_dead_latent_loss(clt, out.preacts, err, some_dead, y_scale, k_aux=4)
     assert float(val.detach()) > 0.0
+
+
+def test_aux_loss_reaches_dead_latents_with_negative_preacts():
+    """The aux loss must produce gradient on latents whose preacts are all <= 0.
+
+    That is the entire point of it: a latent is dead *because* its
+    pre-activation never clears zero. An implementation that ReLUs the
+    pre-activations before the top-k selection zeroes exactly those latents,
+    yielding ehat == 0, a constant loss, and no gradient -- a silent no-op that
+    still *looks* like a working aux term in the logs.
+    """
+    clt = make()
+    with torch.no_grad():
+        clt.b_enc[:, :8] = -50.0  # force the first 8 latents firmly dead
+    x = torch.randn(L, N, D)
+    y = torch.randn(L, N, D)
+    out = clt(x)
+
+    dead = torch.zeros(L, F, dtype=torch.bool)
+    dead[:, :8] = True
+
+    aux_acts = clt.aux_acts(out.preacts, dead, k_aux=4)
+    assert float(aux_acts.detach().min()) < 0.0, "raw negative preacts must survive selection"
+    assert not bool(((aux_acts != 0) & ~dead.unsqueeze(1)).any()), "live latents leaked in"
+    assert int((aux_acts != 0).sum(-1).max()) <= 4, "selected more than k_aux"
+
+    err = (y - out.yhat).detach()
+    y_scale = y.pow(2).sum(dim=-1).mean(dim=-1)
+    clt.zero_grad()
+    aux_dead_latent_loss(clt, out.preacts, err, dead, y_scale, k_aux=4).backward()
+    g = clt.b_enc.grad
+    assert float(g[:, :8].abs().max()) > 0.0, "no gradient reached the dead latents"
+    assert float(g[:, 8:].abs().max()) == 0.0, "aux gradient leaked onto live latents"
+    assert float((clt.W_enc.grad[:, :, 8:]).abs().max()) == 0.0
+
+
+def test_aux_acts_handles_fewer_dead_latents_than_k_aux():
+    """A layer with n_dead < k_aux contributes n_dead latents, not k_aux."""
+    clt = make()
+    x = torch.randn(L, N, D)
+    dead = torch.zeros(L, F, dtype=torch.bool)
+    dead[0, :2] = True   # layer 0: 2 dead
+    dead[1, :6] = True   # layer 1: 6 dead
+    # layer 2: none dead
+    preacts = clt(x).preacts
+    aux_acts = clt.aux_acts(preacts, dead, k_aux=4)
+    per_layer = (aux_acts != 0).sum(-1)  # [L, N]
+    assert int(per_layer[0].max()) <= 2
+    assert int(per_layer[1].max()) <= 4
+    assert int(per_layer[2].max()) == 0
+    assert torch.isfinite(aux_acts).all(), "sentinel fill leaked into the output"
 
 
 def test_aux_loss_contributes_to_the_total_with_alpha():

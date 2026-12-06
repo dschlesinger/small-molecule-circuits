@@ -38,7 +38,7 @@ import torch
 import torch.nn as nn
 
 from ..config import CLTConfig
-from .topk import BatchTopK, TopK, topk_mask
+from .topk import BatchTopK, TopK
 
 __all__ = ["CLTOutput", "CrossLayerTranscoder"]
 
@@ -273,14 +273,38 @@ class CrossLayerTranscoder(nn.Module):
         """Top-``k_aux`` *dead* latents per token, per layer (zeros elsewhere).
 
         This is the activation tensor fed to the Gao et al. auxiliary loss.
+
+        The returned values are **raw pre-activations**, not ReLU'd ones. That
+        is deliberate and it is the whole point of the auxiliary loss. A latent
+        is dead precisely because ``relu(W_enc . x + b_enc)`` is zero for it on
+        every token, i.e. its pre-activation is <= 0. Applying ReLU here would
+        therefore zero exactly the latents this loss exists to revive, giving
+        ``ehat == 0``, a constant loss of 1.0 per layer, and *no gradient at
+        all* -- a silent no-op. Keeping the raw (negative) pre-activations lets
+        gradient flow back into ``W_enc``/``b_enc`` and push the useful dead
+        latents back above zero.
+
+        Live latents are excluded by filling them with ``-inf`` before the
+        top-k, not with ``0``: with ``0`` the top-k would happily rank live
+        latents above dead ones whose pre-activations are negative. Entries
+        selected only because a layer has fewer than ``k_aux`` dead latents
+        come back as ``-inf`` and are zeroed, so each layer contributes
+        ``min(k_aux, n_dead_l)`` nonzero latents without needing a per-layer k.
+
+        Matches ``EleutherAI/sparsify`` ``sparse_coder.py`` (``auxk_latents =
+        torch.where(dead_mask[None], pre_acts, -inf)``).
         """
         k_aux = int(k_aux if k_aux is not None else self.k_aux)
         if k_aux <= 0 or not bool(dead.any()):
             return torch.zeros_like(preacts)
-        acts = torch.relu(preacts) * dead.unsqueeze(1).to(preacts.dtype)
-        k_eff = min(k_aux, acts.shape[-1])
-        mask = topk_mask(acts, k_eff, dim=-1)
-        return acts * mask
+        neg_inf = torch.finfo(preacts.dtype).min
+        masked = torch.where(dead.unsqueeze(1), preacts, preacts.new_full((), neg_inf))
+        k_eff = min(k_aux, masked.shape[-1])
+        vals, idx = masked.topk(k_eff, dim=-1, sorted=False)
+        # Layers with fewer than k_eff dead latents pad the top-k with the
+        # sentinel; drop those so they contribute nothing.
+        vals = vals.masked_fill(vals <= neg_inf, 0.0)
+        return torch.zeros_like(preacts).scatter_(-1, idx, vals)
 
     # ------------------------------------------------------------- decoder norm
     @torch.no_grad()

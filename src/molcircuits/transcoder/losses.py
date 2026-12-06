@@ -5,7 +5,11 @@ Total loss
 ::
 
     L = sum_l  ||yhat_l - y_l||^2 / E_t[ ||y_l||^2 ]     (reconstruction)
-      + alpha * sum_l ||ehat_l - e_l||^2 / E_t[ ||e_l||^2 ]   (auxiliary, Gao et al.)
+      + alpha * sum_l s_l * ||ehat_l - e_l||^2 / E_t[ ||y_l||^2 ]  (auxiliary, Gao et al.)
+
+where ``e_l = y_l - yhat_l`` is the reconstruction residual and
+``s_l = min(n_dead_l / k_aux, 1)`` damps layers with few dead latents. Both
+terms share the ``E_t[||y_l||^2]`` denominator so they stay on one scale.
 
 The per-layer normalisation (dividing by the mean squared norm of that layer's
 true MLP output) is what lets layers with very different output scales
@@ -16,6 +20,11 @@ The auxiliary term is the "top-k auxiliary loss" of Gao et al. (2025): collect
 latents that have not fired in ``dead_threshold`` tokens, take the top ``k_aux``
 of them by pre-activation, decode them, and regress that onto the *residual
 error* of the main reconstruction. Weight ``alpha = 1/32``.
+
+Note that the aux term decodes **raw pre-activations** of the dead latents, not
+ReLU'd ones -- dead latents have pre-activations <= 0 by definition, so a ReLU
+there would zero them and kill the gradient. See
+:meth:`CrossLayerTranscoder.aux_acts`.
 """
 
 from __future__ import annotations
@@ -93,6 +102,7 @@ def aux_dead_latent_loss(
     preacts: torch.Tensor,
     error: torch.Tensor,
     dead: torch.Tensor,
+    y_scale: torch.Tensor,
     k_aux: int | None = None,
     eps: float = _EPS,
 ) -> torch.Tensor:
@@ -108,6 +118,14 @@ def aux_dead_latent_loss(
         but detaching is the standard choice and what :func:`clt_loss` does).
     dead
         ``[L, F]`` boolean mask of dead latents.
+    y_scale
+        ``[L]`` mean squared norm of the *target* ``y`` per layer -- the same
+        denominator :func:`per_layer_normalized_mse` uses. Normalising by this
+        rather than by ``E||e||^2`` is what keeps the aux term on the same scale
+        as the reconstruction term. Dividing by the residual instead would make
+        the aux loss *grow* as reconstruction improves and the residual shrinks,
+        which is backwards; measured on a trained checkpoint that put aux at
+        98% of the total loss.
     """
     if not bool(dead.any()):
         return error.new_zeros(())
@@ -117,8 +135,15 @@ def aux_dead_latent_loss(
     # No decoder bias: the bias is already accounted for by the main prediction.
     ehat = clt.decode(aux_acts, add_bias=False)
     num = (ehat - error).pow(2).sum(dim=-1).mean(dim=-1)  # [L]
-    den = error.pow(2).sum(dim=-1).mean(dim=-1) + eps  # [L]
-    return (num / den).sum()
+    den = y_scale.to(num.dtype) + eps  # [L]
+    # Damp the loss on layers that only have a handful of dead latents: with
+    # n_dead << k_aux there are too few latents to explain the residual, so the
+    # term would otherwise sit near its 1.0 ceiling and add constant pressure
+    # for no reason. Same heuristic as EleutherAI/sparsify.
+    k_eff = int(k_aux if k_aux is not None else clt.k_aux)
+    n_dead_per_layer = dead.sum(dim=-1).to(num.dtype)  # [L]
+    scale = (n_dead_per_layer / max(k_eff, 1)).clamp(max=1.0)  # [L]
+    return (scale * num / den).sum()
 
 
 def clt_loss(
@@ -151,8 +176,9 @@ def clt_loss(
         n_dead = int(dead.sum().item())
         if n_dead > 0:
             error = (y - yhat).detach()
+            y_scale = y.detach().pow(2).sum(dim=-1).mean(dim=-1)  # [L]
             aux = aux_dead_latent_loss(
-                clt, preacts, error, dead, k_aux=k_aux, eps=eps
+                clt, preacts, error, dead, y_scale, k_aux=k_aux, eps=eps
             )
 
     total = recon + alpha * aux
