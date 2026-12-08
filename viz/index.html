@@ -457,9 +457,23 @@ async function loadRun(id) {
     const d = await r.json();
     let bin = null;
     if (d.binary) {
-      const rb = await fetch(`data/${id}.bin`);
-      if (rb.ok) {
-        const buf = await rb.arrayBuffer();
+      // Prefer the raw blob. Artifact hosting refuses .bin, so fall back to the
+      // base64 sidecar the exporter writes alongside it.
+      let buf = null;
+      try {
+        const rb = await fetch(`data/${id}.bin`);
+        if (rb.ok) buf = await rb.arrayBuffer();
+      } catch (e) { /* fall through */ }
+      if (!buf) {
+        const rt = await fetch(`data/${id}.b64.txt`);
+        if (rt.ok) {
+          const raw = atob((await rt.text()).trim());
+          const u8 = new Uint8Array(raw.length);
+          for (let k = 0; k < raw.length; k++) u8[k] = raw.charCodeAt(k);
+          buf = u8.buffer;
+        }
+      }
+      if (buf) {
         bin = {};
         for (const k of Object.keys(d.binary)) bin[k] = view(buf, d.binary[k]);
       }

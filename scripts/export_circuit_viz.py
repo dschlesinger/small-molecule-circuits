@@ -382,9 +382,18 @@ def main(argv: list[str] | None = None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     layout = None
     if not args.no_tokens:
-        layout = write_binary(out_dir / f"{args.name}.bin", token_ids, entries, len(smiles))
-        size = (out_dir / f"{args.name}.bin").stat().st_size
-        print(f"[viz] wrote {out_dir / f'{args.name}.bin'}  ({size / 1e6:.2f} MB)")
+        binpath = out_dir / f"{args.name}.bin"
+        layout = write_binary(binpath, token_ids, entries, len(smiles))
+        print(f"[viz] wrote {binpath}  ({binpath.stat().st_size / 1e6:.2f} MB)")
+        # Artifact hosting serves a fixed set of extensions and .bin is not one
+        # of them, so ship a base64 sidecar as well. The page prefers the raw
+        # binary and falls back to this; locally you never pay for it.
+        import base64
+
+        b64 = out_dir / f"{args.name}.b64.txt"
+        b64.write_text(base64.b64encode(binpath.read_bytes()).decode("ascii"),
+                       encoding="ascii")
+        print(f"[viz] wrote {b64}  ({b64.stat().st_size / 1e6:.2f} MB, for artifact hosting)")
 
     payload = {
         "name": args.name, "checkpoint": ckpt, "csv": csv_path,
