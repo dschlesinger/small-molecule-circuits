@@ -41,7 +41,7 @@ import json
 import os
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -212,6 +212,54 @@ def main(argv=None) -> int:
         print("\nlift 1.0 = the latent is no likelier to fire on its labelled group "
               "than on any\nother atom, i.e. the molecule-level label does not survive "
               "at the token level.")
+
+    # ---- second pass: token *types*, not just atoms --------------------------
+    # The atom test above skips punctuation, which would hide a latent that
+    # detects double bonds through the "=" character rather than through the
+    # atoms either side of it. So check the full token-type mix too.
+    def kind(t):
+        if _ATOM_RE.match(t):
+            return t
+        if t in "=#-/\\":
+            return "BOND:" + t
+        if t.isdigit():
+            return "RING"
+        if t in "()":
+            return "BRANCH"
+        return "OTHER"
+
+    per = defaultdict(Counter)
+    bg_kind = Counter()
+    for i in range(n_mol):
+        a, b = int(B["tok_off"][i]), int(B["tok_off"][i + 1])
+        toks = [vocab[int(x)] for x in B["tok_ids"][a:b]]
+        for t in toks:
+            bg_kind[kind(t)] += 1
+        ca, cb = int(B["act_off"][i]), int(B["act_off"][i + 1])
+        for k in range(ca, cb):
+            u, t = int(B["act_u"][k]), int(B["act_tok"][k])
+            if u in label_of and t < len(toks):
+                per[u][kind(toks[t])] += 1
+
+    bgN = sum(bg_kind.values()) or 1
+    print("\n\ntoken-type mix per latent (share, and lift against the corpus mix)\n")
+    print(f"{'latent':<12}{'label':<18}{'n':>8}  top three token types")
+    for u, g in sorted(label_of.items(), key=lambda kv: -sum(per[kv[0]].values())):
+        c = per[u]
+        n = sum(c.values())
+        if n < args.min_tokens:
+            continue
+        nd = meta[u]
+        top = []
+        for tt, cnt in c.most_common(3):
+            share = cnt / n
+            lift = share / (bg_kind[tt] / bgN) if bg_kind[tt] else float("nan")
+            top.append(f"{tt} {share:.0%} ({lift:.1f}x)")
+        print(f"L{nd['layer']} #{nd['latent']:<8}{g:<18}{n:>8}  " + "  ".join(top))
+    print("\ncorpus token mix: " +
+          ", ".join(f"{k} {v / bgN:.1%}" for k, v in bg_kind.most_common(6)))
+    print("\nA latent whose mix matches the corpus fires on token types at random, "
+          "which is\nwhat the 99% molecule-level firing rates look like from up close.")
 
     if args.out:
         args.out.write_text(json.dumps(rows, indent=2), encoding="utf-8")

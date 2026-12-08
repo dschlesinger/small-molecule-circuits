@@ -78,6 +78,8 @@
   svg.graph .tok.cur{fill:var(--pos);font-weight:700}
   svg.graph .tokg{cursor:crosshair}
   #structsvg{overflow:visible}
+  .sitecount{font:600 11px var(--mono);color:var(--pos);min-height:16px;
+    margin-top:5px;text-align:center;visibility:hidden}
   svg.graph .outnode{fill:var(--sel)}
   svg.graph .outlbl{font:600 10px ui-sans-serif;fill:#fff;text-anchor:middle}
   svg.graph .dim{opacity:.12}
@@ -233,7 +235,7 @@ function atomIndexPerToken(toks) {
   let n = 0;
   return toks.map(t => ATOM_RE.test(t) ? n++ : -1);
 }
-let smi = null, ATOM_POS = [], ATOM_OF_TOKEN = [];
+let smi = null, ATOM_POS = [], ATOM_OF_TOKEN = [], GNODES = [];
 
 function drawStructure(smiles, toks) {
   const host = $("#structbox"); if (!host) return;
@@ -261,19 +263,34 @@ function drawStructure(smiles, toks) {
 }
 
 /** Ring the atom a token sits on, in the 2D depiction. */
-function highlightAtom(tokenPos, sign) {
+/** Ring one or more atoms. `hits` is [{t, w}]; `focus` is the token to emphasise. */
+function highlightAtoms(hits, focus) {
   const g = $("#atomhl");
   if (!g) return;
   g.innerHTML = "";
-  if (tokenPos === null || !ATOM_POS.length) return;
-  const ai = ATOM_OF_TOKEN[tokenPos];
-  if (ai === undefined || ai < 0 || ai >= ATOM_POS.length) return;
-  const p = ATOM_POS[ai];
-  const col = sign === undefined ? "var(--pos)" : (sign >= 0 ? "var(--pos)" : "var(--neg)");
-  g.innerHTML =
-    `<circle cx="${p.x}" cy="${p.y}" r="13" fill="${col}" opacity=".16"/>` +
-    `<circle cx="${p.x}" cy="${p.y}" r="9.5" fill="none" stroke="${col}"
-       stroke-width="1.8" opacity=".95"/>`;
+  if (!hits || !hits.length || !ATOM_POS.length) return;
+  const maxW = Math.max(1e-12, ...hits.map(h => Math.abs(h.w ?? 1)));
+  const out = [];
+  for (const h of hits) {
+    const ai = ATOM_OF_TOKEN[h.t];
+    if (ai === undefined || ai < 0 || ai >= ATOM_POS.length) continue;
+    const p = ATOM_POS[ai];
+    const w = h.w ?? 1;
+    const col = w >= 0 ? "var(--pos)" : "var(--neg)";
+    // Ring size tracks how much this position contributes, so the strongest
+    // site is obvious when a latent fires on several atoms at once.
+    const t = Math.abs(w) / maxW;
+    const r = 6.5 + 5.5 * Math.sqrt(t);
+    const isFocus = focus !== undefined && focus !== null && h.t === focus;
+    out.push(`<circle cx="${p.x}" cy="${p.y}" r="${(r + 3.5).toFixed(1)}" fill="${col}"
+        opacity="${(0.08 + 0.14 * t).toFixed(2)}"/>`);
+    out.push(`<circle cx="${p.x}" cy="${p.y}" r="${r.toFixed(1)}" fill="none" stroke="${col}"
+        stroke-width="${isFocus ? 2.6 : 1.5}" opacity="${isFocus ? 1 : 0.55 + 0.4 * t}"/>`);
+  }
+  g.innerHTML = out.join("");
+}
+function highlightAtom(tokenPos, sign) {
+  highlightAtoms(tokenPos === null ? [] : [{t: tokenPos, w: sign ?? 1}], tokenPos);
 }
 
 /* ===================== attribution graph ===================== */
@@ -289,6 +306,7 @@ function buildGraph(i) {
     const nd = inCircuit.get(e.u);
     return {...e, nd, w: nd.coef * e.v / (T * (nd.scale || 1e-12))};
   });
+  GNODES = nodes;
   if (!nodes.length) return {empty:true, toks};
 
   const maxW = Math.max(...nodes.map(n => Math.abs(n.w)), 1e-12);
@@ -441,6 +459,7 @@ function render() {
       <div class="card">
         <h3>Structure</h3>
         <div id="structbox"></div>
+        <div id="sitecount" class="sitecount">&nbsp;</div>
         <table style="margin-top:10px"><tbody>
           <tr><td>latents</td><td class="r mono">${terms.length}</td></tr>
           <tr><td>per layer</td><td class="r mono">[${s.per_layer.join(", ")}]</td></tr>
@@ -479,7 +498,7 @@ function wireGraph() {
     });
     el.addEventListener("mousemove", move);
     el.addEventListener("mouseleave", () => {
-      tip.style.opacity = 0; highlight(null); highlightAtom(null); markToken(null);
+      tip.style.opacity = 0; highlight(null); clearBadge();
     });
   };
   if (svg) {
@@ -488,24 +507,23 @@ function wireGraph() {
       const t = +g.dataset.t;
       highlightAtom(t); markToken(t); highlightByToken(t);
     }));
-    svg.querySelectorAll(".nodeg").forEach(g => show(g, () => {
-      const t = +g.dataset.t;
-      highlight(+g.dataset.u);
-      highlightAtom(t, +g.dataset.w); markToken(t);
-    }));
+    svg.querySelectorAll(".nodeg").forEach(g => show(g, () =>
+      highlight(+g.dataset.u, +g.dataset.t)));
   }
   const tab = $("#ctab");
   if (tab) tab.querySelectorAll("tr[data-u]").forEach(tr => {
     tr.addEventListener("mouseenter", () => highlight(+tr.dataset.u));
-    tr.addEventListener("mouseleave", () => highlight(null));
+    tr.addEventListener("mouseleave", () => { highlight(null); clearBadge(); });
   });
 }
-function markToken(t) {
+function clearBadge(){ const b=$("#sitecount"); if(b) b.style.visibility="hidden"; }
+function markTokens(set) {
   const svg = document.querySelector("svg.graph");
   if (!svg) return;
   svg.querySelectorAll(".tokg text").forEach(el =>
-    el.classList.toggle("cur", t !== null && +el.parentNode.dataset.t === t));
+    el.classList.toggle("cur", !!set && set.has(+el.parentNode.dataset.t)));
 }
+const markToken = t => markTokens(t === null ? null : new Set([t]));
 /** Dim everything except the nodes and edges sitting on one token column. */
 function highlightByToken(t) {
   const svg = document.querySelector("svg.graph");
@@ -517,7 +535,9 @@ function highlightByToken(t) {
     el.classList.toggle("dim", !keep);
   });
 }
-function highlight(u) {
+/** Highlight one latent everywhere: graph, token row, table, and the structure.
+ *  `focus` optionally emphasises a single token of that latent's footprint. */
+function highlight(u, focus) {
   const svg = document.querySelector("svg.graph");
   if (svg) {
     svg.querySelectorAll(".edge,.nodeg").forEach(el => {
@@ -530,6 +550,20 @@ function highlight(u) {
   }
   document.querySelectorAll("#ctab tr[data-u]").forEach(tr =>
     tr.classList.toggle("hl", u !== null && +tr.dataset.u === u));
+
+  // Every token this latent fires on, ringed in the 2D depiction at once.
+  if (u === null) { highlightAtoms([]); markTokens(null); return; }
+  const hits = GNODES.filter(n => n.u === u).map(n => ({t: n.t, w: n.w}));
+  highlightAtoms(hits, focus);
+  markTokens(new Set(hits.map(h => h.t)));
+  const badge = $("#sitecount");
+  if (badge) {
+    const nd = D.seeds[SEED].nodes.find(n => n.u === u);
+    badge.textContent = hits.length
+      ? `L${nd.layer} #${nd.latent}${nd.group ? " · " + nd.group : ""} — fires on ${hits.length} token${hits.length===1?"":"s"}`
+      : `L${nd.layer} #${nd.latent} — fires nowhere on this molecule`;
+    badge.style.visibility = "visible";
+  }
 }
 
 /* ===================== loading ===================== */
