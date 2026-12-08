@@ -78,6 +78,14 @@
   svg.graph .tok.cur{fill:var(--pos);font-weight:700}
   svg.graph .tokg{cursor:crosshair}
   #structsvg{overflow:visible}
+  .kind{display:inline-block;margin-left:7px;padding:1px 6px;border-radius:9px;
+    font:600 9.5px var(--mono);text-transform:uppercase;letter-spacing:.04em;
+    background:#eceff3;color:#5a6472;vertical-align:1px}
+  .k-chemical,.k-syntax\+chemical{background:#dcefe2;color:#1d6b3e}
+  .k-positional,.k-weak-positional{background:#fae2e2;color:#9c3030}
+  .k-positional\+motif,.k-mixed,.k-syntax{background:#f6ecd8;color:#8a6414}
+  .k-none{background:#eceff3;color:#8c95a3}
+  .rdk{display:block;font:400 10px var(--mono);color:var(--faint);margin-top:2px}
   .sitecount{font:600 11px var(--mono);color:var(--pos);min-height:16px;
     margin-top:5px;text-align:center;visibility:hidden}
   svg.graph .outnode{fill:var(--sel)}
@@ -358,9 +366,9 @@ function buildGraph(i) {
     const t = Math.abs(n.w)/maxW;
     const r = 2.1 + 5.4*Math.sqrt(t);
     const col = n.w >= 0 ? "var(--pos)" : "var(--neg)";
-    const g = n.nd.group || "unlabelled";
+    const g = n.nd.mlabel || n.nd.group || "unlabelled";
     parts.push(`<g class="nodeg n-${n.u}-${n.t}" data-u="${n.u}" data-t="${n.t}" data-w="${n.w}"
-        data-tip="L${n.nd.layer} #${n.nd.latent} · ${esc(g)}&#10;token &quot;${esc(toks[n.t]||"?")}&quot; (pos ${n.t})&#10;activation ${n.v.toFixed(3)} · weight ${n.w>=0?"+":""}${n.w.toFixed(4)}">
+        data-tip="L${n.nd.layer} #${n.nd.latent} · ${esc(g)}&#10;${n.nd.mkind?esc(n.nd.mkind)+" · "+esc(n.nd.mconf)+" confidence&#10;":""}token &quot;${esc(toks[n.t]||"?")}&quot; (pos ${n.t})&#10;activation ${n.v.toFixed(3)} · weight ${n.w>=0?"+":""}${n.w.toFixed(4)}">
       <circle cx="${x(n.t)}" cy="${yLayer(n.nd.layer)}" r="${r.toFixed(2)}" fill="${col}"/></g>`);
   }
 
@@ -399,9 +407,12 @@ function render() {
   const rows = terms.slice().sort((a,b) => Math.abs(b.c)-Math.abs(a.c)).map(t => {
     const nd = t.nd, w = Math.abs(t.c)/maxAbs*50, col = t.c>=0?"var(--pos)":"var(--neg)";
     const left = t.c>=0 ? 50 : 50-w;
-    const grp = nd.group
-      ? `<span class="grp">${esc(nd.group)}</span> <span style="color:var(--faint)">${fmt(nd.enrichment,1)}×</span>`
-      : '<span class="nolabel">no label</span>';
+    const grp = nd.mlabel
+      ? `<span class="grp">${esc(nd.mlabel)}</span><span class="kind k-${esc(nd.mkind||'')}">${esc(nd.mkind||'')}</span>`
+        + (nd.group ? `<span class="rdk">rdkit said: ${esc(nd.group)}</span>` : '')
+      : (nd.group
+          ? `<span class="rdk">rdkit: ${esc(nd.group)} ${fmt(nd.enrichment,1)}×</span>`
+          : '<span class="nolabel">no label</span>');
     return `<tr class="${t.act>0?'':'off'}" data-u="${nd.u}">
       <td class="mono">L${nd.layer} #${nd.latent}</td><td>${grp}</td>
       <td class="r mono">${fmt(t.act,3)}</td>
@@ -560,7 +571,7 @@ function highlight(u, focus) {
   if (badge) {
     const nd = D.seeds[SEED].nodes.find(n => n.u === u);
     badge.textContent = hits.length
-      ? `L${nd.layer} #${nd.latent}${nd.group ? " · " + nd.group : ""} — fires on ${hits.length} token${hits.length===1?"":"s"}`
+      ? `L${nd.layer} #${nd.latent}${(nd.mlabel||nd.group) ? " · " + (nd.mlabel||nd.group) : ""} — fires on ${hits.length} token${hits.length===1?"":"s"}`
       : `L${nd.layer} #${nd.latent} — fires nowhere on this molecule`;
     badge.style.visibility = "visible";
   }
