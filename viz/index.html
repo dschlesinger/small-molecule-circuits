@@ -44,6 +44,11 @@
   .tag{font-size:9px;padding:0 4px;border-radius:3px;border:1px solid var(--line);
     color:var(--faint);margin-left:4px}
   .tag.te{color:var(--pos);border-color:var(--posl)}
+  .tag.ub{color:#8a4b14;border-color:#e4c49a;background:#fdf3e6}
+  #ubnote{display:none;margin:0 0 10px;padding:9px 11px;border-radius:7px;
+    background:#fdf3e6;border:1px solid #e4c49a;color:#6b3d12;font-size:11.5px;
+    line-height:1.5}
+  #ubnote b{color:#8a4b14}
 
   main{overflow-y:auto;min-height:0;padding:16px 22px 70px}
   .hd{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;
@@ -143,6 +148,12 @@
       <div><label class="lbl" for="q">Search</label>
         <input id="q" type="search" placeholder="name or SMILES" autocomplete="off"></div>
     </div>
+    <div id="ubnote"><b>Held out.</b> These 513 molecules are the challenge's
+      own unblinded test set. They were never used to train the model, discover
+      the circuits, or derive any label &mdash; zero overlap with the 4,139
+      training molecules. No statistic on this page was computed from them.
+      The <b>test F1</b> beside each label comes from the separate 828-molecule
+      scaffold test split. Judge the labels here by eye.</div>
     <div class="list" id="list"></div>
   </aside>
   <main><div id="body" class="loading">Loading circuit data&hellip;</div></main>
@@ -153,7 +164,8 @@
 "use strict";
 const RUNS = [
   {id:"aux_x10", label:"aux x10 (3840 latents/layer)"},
-  {id:"aux_x4",  label:"aux x4 (1536 latents/layer)"}
+  {id:"aux_x4",  label:"aux x4 (1536 latents/layer)"},
+  {id:"unblind_x10", label:"unblinded challenge set (513 held-out)"}
 ];
 const cache = {};
 let D = null, BIN = null, SEED = null, SEL = 0, FILTERED = [], HOVER = null;
@@ -218,7 +230,8 @@ function buildList() {
   const SHOW = 400;
   const parts = idx.slice(0,SHOW).map(i => {
     const m = D.molecules[i], sp = split[i];
-    const tag = sp===2 ? '<span class="tag te">test</span>'
+    const tag = sp===3 ? '<span class="tag ub">unblinded</span>'
+              : sp===2 ? '<span class="tag te">test</span>'
               : sp===1 ? '<span class="tag">select</span>' : '';
     return `<div class="mol${i===SEL?' sel':''}" data-i="${i}" title="${esc(m.s)}">
       <span class="nm">${esc(m.n||m.s)}</span>
@@ -401,7 +414,7 @@ function buildGraph(i) {
 function render() {
   const m = D.molecules[SEL], s = D.seeds[SEED];
   const terms = contributions(SEL), yhat = predict(SEL), err = yhat - m.y;
-  const split = ["train","select","test"][s.split[SEL]];
+  const split = ["train","select","test","unblinded"][s.split[SEL]] || "unblinded";
   const maxAbs = Math.max(1e-9, ...terms.map(t => Math.abs(t.c)));
   const firing = terms.filter(t => t.act > 0).length;
   const G = buildGraph(SEL);
@@ -424,7 +437,7 @@ function render() {
       <td class="r mono" style="color:var(--faint)">${fmt(nd.fires_frac*100,0)}%</td></tr>`;
   }).join("");
 
-  const warn = s.verification.trustworthy ? "" :
+  const warn = (!s.verification || s.verification.trustworthy) ? "" :
     `<p class="note warn"><b>This seed failed propagated verification</b>
      (Spearman ${fmt(s.verification.propagated_spearman,3)}). Zeroing a high-attribution
      latent inside the replacement model does not reliably move the prediction more than
@@ -476,8 +489,10 @@ function render() {
         <table style="margin-top:10px"><tbody>
           <tr><td>latents</td><td class="r mono">${terms.length}</td></tr>
           <tr><td>per layer</td><td class="r mono">[${s.per_layer.join(", ")}]</td></tr>
+          ${s.scores ? `
           <tr><td>test ${esc(D.metric)}</td><td class="r mono">${fmt(s.scores.circuit_test)}</td></tr>
-          <tr><td>full probe</td><td class="r mono">${fmt(s.scores.full_test)}</td></tr>
+          <tr><td>full probe</td><td class="r mono">${fmt(s.scores.full_test)}</td></tr>` : `
+          <tr><td>held-out set</td><td class="r mono">not scored</td></tr>`}
           <tr><td style="border:none">intercept</td><td class="r mono" style="border:none">${fmt(s.intercept,3)}</td></tr>
         </tbody></table>
       </div>
@@ -581,6 +596,9 @@ function highlight(u, focus) {
 
 /* ===================== loading ===================== */
 async function loadRun(id) {
+  const ub = id.startsWith("unblind");
+  document.body.classList.toggle("unblinded", ub);
+  $("#ubnote").style.display = ub ? "block" : "none";
   if (!cache[id]) {
     $("#body").className = "loading";
     $("#body").textContent = "Loading " + id + " …";

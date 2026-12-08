@@ -82,6 +82,20 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--batch-size", type=int, default=32)
     p.add_argument("--round", type=int, default=4)
     p.add_argument("--name-column", default="Molecule Name")
+    p.add_argument(
+        "--csv",
+        default=None,
+        help="score a different molecule set than the runs were fitted on, e.g. a "
+        "held-out challenge set. The circuit, the probe and the latent indices all "
+        "come from --runs unchanged; only the molecules differ.",
+    )
+    p.add_argument("--smiles-column", default=None)
+    p.add_argument(
+        "--split-tag",
+        default=None,
+        help="mark every molecule with this split name instead of the per-seed "
+        "train/select/test split, for a set that has no such split.",
+    )
     p.add_argument("--no-tokens", action="store_true",
                    help="skip the per-token binary (JSON only, much faster)")
     return p.parse_args(argv)
@@ -151,9 +165,17 @@ def extract_per_token(model, clt, smiles, union_cols, batch_size, log=print):
         sel = sel.masked_fill(~mask.unsqueeze(-1), 0.0)
         nz = torch.nonzero(sel > 0, as_tuple=False).cpu().numpy()
         vals = sel[sel > 0].detach().cpu().numpy()
+        # ``t`` indexes the *padded* sequence, but ``token_ids`` below is
+        # compacted by ``mask``. Those two coordinate systems differ by the
+        # number of masked positions before ``t`` -- one for the leading [CLS]
+        # on every molecule here, which silently shifted every activation one
+        # token to the right in the viewer and in every label derived from it.
+        # Map padded -> compacted explicitly so position t means the same atom
+        # in both arrays.
+        compact_ix = (mask.int().cumsum(dim=1) - 1).cpu().numpy()  # [B, T]
         for (b, t, u), v in zip(nz, vals):
             ent_mol.append(off + int(b))
-            ent_tok.append(int(t))
+            ent_tok.append(int(compact_ix[b, t]))
             ent_u.append(int(u))
             ent_val.append(float(v))
 
@@ -249,10 +271,13 @@ def main(argv: list[str] | None = None) -> int:
     if len(csvs) != 1:
         raise SystemExit(f"runs disagree on the source CSV: {sorted(csvs)}")
     csv_path = csvs.pop()
+    if args.csv:
+        print(f"[viz] overriding molecule set: {args.csv} (circuit still from --runs)")
+        csv_path = args.csv
     first = runs[0][1]
     target_col = first["target_column"]
     objective = first.get("objective", "regression")
-    smiles_col = "SMILES" if "pxr" in csv_path else "smiles"
+    smiles_col = args.smiles_column or ("SMILES" if "pxr" in csv_path else "smiles")
 
     print(f"[viz] {len(runs)} runs, checkpoint {ckpt}")
 

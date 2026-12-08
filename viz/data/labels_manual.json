@@ -1,345 +1,346 @@
 {
- "_about": "Labels written by reading 400 token-in-context examples per latent (six parallel passes), then verified as explicit predicates against every firing and scored on the held-out scaffold split (828 test molecules). test_f1 is the number that matters. Earlier RDKit functional-group guesses are retained separately for comparison and are not supported.",
+ "_protocol": "Candidate predicates are fitted on seed-0 train+select (3311 molecules) and the winner is scored once on seed-0 test (828). test_f1 is the reported number. The 513-molecule challenge unblinded set (selenocysteine-pxr/data/test_unblinded.csv) is NOT used anywhere in deriving or scoring these labels; it is exported to the UI for human inspection only.",
+ "_alignment": "Derived after fixing an off-by-one in export_circuit_viz.py where activation indices were in padded coordinates while the token list was compacted by the attention mask, shifting every activation one token right.",
  "labels": {
-  "L0#519": {
-   "label": "token index 3, every molecule",
-   "kind": "positional",
-   "confidence": "high",
-   "seeds": "024",
-   "test_f1": 1.0,
-   "test_precision": 1.0,
-   "test_recall": 1.0,
-   "train_f1": 1.0
-  },
-  "L0#1300": {
-   "label": "every token at index 4-5",
-   "kind": "positional",
-   "confidence": "high",
-   "seeds": "0124",
-   "test_f1": 0.999,
-   "test_precision": 0.9982,
-   "test_recall": 1.0,
-   "train_f1": 0.999
-  },
-  "L0#2652": {
-   "label": "every token at index 6-7",
-   "kind": "positional",
-   "confidence": "high",
-   "seeds": "01234",
-   "test_f1": 0.998,
-   "test_precision": 0.9958,
-   "test_recall": 1.0,
-   "train_f1": 0.999
-  },
-  "L0#258": {
-   "label": "token index 6",
-   "kind": "positional",
-   "confidence": "high",
-   "seeds": "24",
-   "test_f1": 0.96,
-   "test_precision": 1.0,
-   "test_recall": 0.9226,
-   "train_f1": 0.961
-  },
-  "L0#3114": {
-   "label": "token index 9",
-   "kind": "positional",
-   "confidence": "high",
-   "seeds": "2",
-   "test_f1": 0.99,
-   "test_precision": 0.9821,
-   "test_recall": 0.9976,
-   "train_f1": 0.985
-  },
-  "L0#3771": {
-   "label": "token index 3",
-   "kind": "positional",
-   "confidence": "high",
-   "seeds": "24",
-   "test_f1": 0.947,
-   "test_precision": 0.9,
-   "test_recall": 1.0,
-   "train_f1": 0.942
-  },
-  "L0#2257": {
-   "label": "every token at index 7-13",
-   "kind": "positional",
-   "confidence": "high",
-   "seeds": "01234",
-   "test_f1": 0.991,
-   "test_precision": 0.9816,
-   "test_recall": 0.9998,
-   "train_f1": 0.989
-  },
   "L0#3464": {
-   "label": "every token at index 11-20",
+   "label": "every token at index 10-19",
    "kind": "positional",
    "confidence": "high",
    "seeds": "01234",
    "test_f1": 0.959,
-   "test_precision": 0.99,
-   "test_recall": 0.9299,
-   "train_f1": 0.955
+   "test_precision": 0.9894,
+   "test_recall": 0.9296,
+   "derive_f1": 0.955
+  },
+  "L0#2257": {
+   "label": "every token at index 6-13",
+   "kind": "positional",
+   "confidence": "high",
+   "seeds": "01234",
+   "test_f1": 0.939,
+   "test_precision": 0.9958,
+   "test_recall": 0.888,
+   "derive_f1": 0.938
+  },
+  "L0#2191": {
+   "label": "every token at index 17-20",
+   "kind": "positional",
+   "confidence": "high",
+   "seeds": "01234",
+   "test_f1": 0.969,
+   "test_precision": 0.9408,
+   "test_recall": 0.9994,
+   "derive_f1": 0.963
+  },
+  "L0#1421": {
+   "label": "every token at index 35-40",
+   "kind": "positional",
+   "confidence": "high",
+   "seeds": "01234",
+   "test_f1": 0.977,
+   "test_precision": 0.9556,
+   "test_recall": 1.0,
+   "derive_f1": 0.972
   },
   "L0#2838": {
-   "label": "every token at index 12-14",
+   "label": "every token at index 11-13",
    "kind": "positional",
    "confidence": "high",
    "seeds": "01234",
    "test_f1": 0.998,
    "test_precision": 0.9956,
    "test_recall": 1.0,
-   "train_f1": 0.996
+   "derive_f1": 0.996
   },
-  "L0#1518": {
-   "label": "token index 12",
-   "kind": "positional",
-   "confidence": "high",
-   "seeds": "124",
-   "test_f1": 0.938,
-   "test_precision": 0.8837,
-   "test_recall": 0.9988,
-   "train_f1": 0.936
-  },
-  "L0#640": {
-   "label": "token index 16",
-   "kind": "positional",
-   "confidence": "high",
-   "seeds": "0124",
-   "test_f1": 0.97,
-   "test_precision": 0.9528,
-   "test_recall": 0.9878,
-   "train_f1": 0.968
-  },
-  "L0#69": {
-   "label": "token index 17",
-   "kind": "positional",
-   "confidence": "high",
-   "seeds": "12",
-   "test_f1": 0.982,
-   "test_precision": 0.9806,
-   "test_recall": 0.9841,
-   "train_f1": 0.988
-  },
-  "L0#2191": {
-   "label": "every token at index 18-21",
+  "L0#2652": {
+   "label": "every token at index 5-6",
    "kind": "positional",
    "confidence": "high",
    "seeds": "01234",
-   "test_f1": 0.97,
-   "test_precision": 0.9413,
-   "test_recall": 0.9997,
-   "train_f1": 0.963
+   "test_f1": 0.998,
+   "test_precision": 0.9958,
+   "test_recall": 1.0,
+   "derive_f1": 0.999
+  },
+  "L0#581": {
+   "label": "the token 'N'",
+   "kind": "context",
+   "confidence": "medium",
+   "seeds": "01234",
+   "test_f1": 0.838,
+   "test_precision": 0.7258,
+   "test_recall": 0.9921,
+   "derive_f1": 0.837
+  },
+  "L0#2010": {
+   "label": "token indices 9,22,44,76,104,127,152,164",
+   "kind": "positional",
+   "confidence": "high",
+   "seeds": "01234",
+   "test_f1": 0.995,
+   "test_precision": 0.9971,
+   "test_recall": 0.9929,
+   "derive_f1": 0.995
   },
   "L0#3724": {
-   "label": "token index 11",
+   "label": "token indices 10,45,153",
    "kind": "positional",
-   "confidence": "medium",
+   "confidence": "high",
    "seeds": "1234",
-   "test_f1": 0.797,
-   "test_precision": 0.6629,
-   "test_recall": 1.0,
-   "train_f1": 0.808
+   "test_f1": 0.991,
+   "test_precision": 0.9866,
+   "test_recall": 0.9952,
+   "derive_f1": 0.989
   },
-  "L0#2505": {
-   "label": "token index 22",
-   "kind": "positional",
-   "confidence": "medium",
-   "seeds": "034",
-   "test_f1": 0.631,
-   "test_precision": 0.4613,
-   "test_recall": 1.0,
-   "train_f1": 0.624
-  },
-  "L0#3406": {
-   "label": "every token at index 22-30",
-   "kind": "positional",
-   "confidence": "medium",
-   "seeds": "2",
-   "test_f1": 0.752,
-   "test_precision": 0.8867,
-   "test_recall": 0.6528,
-   "train_f1": 0.761
-  },
-  "L0#425": {
-   "label": "every token at index 30-32",
+  "L0#340": {
+   "label": "token indices 37,46,142,154",
    "kind": "positional",
    "confidence": "high",
    "seeds": "024",
-   "test_f1": 0.994,
-   "test_precision": 0.9874,
-   "test_recall": 1.0,
-   "train_f1": 0.988
+   "test_f1": 0.961,
+   "test_precision": 0.965,
+   "test_recall": 0.9564,
+   "derive_f1": 0.953
   },
-  "L0#2308": {
-   "label": "token index 33",
+  "L0#2505": {
+   "label": "every token at index 21-22",
    "kind": "positional",
-   "confidence": "medium",
-   "seeds": "2",
-   "test_f1": 0.631,
-   "test_precision": 0.461,
+   "confidence": "high",
+   "seeds": "034",
+   "test_f1": 0.957,
+   "test_precision": 0.9182,
    "test_recall": 1.0,
-   "train_f1": 0.636
+   "derive_f1": 0.951
+  },
+  "L0#67": {
+   "label": "token indices 35,58,104,108,118,140,152",
+   "kind": "positional",
+   "confidence": "high",
+   "seeds": "01234",
+   "test_f1": 0.976,
+   "test_precision": 0.9672,
+   "test_recall": 0.9851,
+   "derive_f1": 0.974
   },
   "L0#651": {
-   "label": "every token at index 33-35",
+   "label": "every token at index 32-34",
    "kind": "positional",
    "confidence": "high",
    "seeds": "0124",
    "test_f1": 0.993,
-   "test_precision": 0.9862,
+   "test_precision": 0.9859,
    "test_recall": 1.0,
-   "train_f1": 0.986
-  },
-  "L0#67": {
-   "label": "token index 36",
-   "kind": "positional",
-   "confidence": "high",
-   "seeds": "01234",
-   "test_f1": 0.957,
-   "test_precision": 0.9181,
-   "test_recall": 1.0,
-   "train_f1": 0.946
-  },
-  "L0#2692": {
-   "label": "token index 37",
-   "kind": "positional",
-   "confidence": "medium",
-   "seeds": "1234",
-   "test_f1": 0.644,
-   "test_precision": 0.4752,
-   "test_recall": 1.0,
-   "train_f1": 0.635
-  },
-  "L0#340": {
-   "label": "token index 38",
-   "kind": "positional",
-   "confidence": "medium",
-   "seeds": "024",
-   "test_f1": 0.789,
-   "test_precision": 0.6597,
-   "test_recall": 0.9802,
-   "train_f1": 0.792
-  },
-  "L0#1421": {
-   "label": "every token at index 36-41",
-   "kind": "positional",
-   "confidence": "high",
-   "seeds": "01234",
-   "test_f1": 0.979,
-   "test_precision": 0.9595,
-   "test_recall": 1.0,
-   "train_f1": 0.972
+   "derive_f1": 0.987
   },
   "L0#903": {
-   "label": "every token at index 41-43 (and 64-66)",
+   "label": "every token at index 40-42",
    "kind": "positional",
    "confidence": "high",
    "seeds": "24",
-   "test_f1": 0.929,
-   "test_precision": 0.8676,
-   "test_recall": 0.9994,
-   "train_f1": 0.923
+   "test_f1": 0.914,
+   "test_precision": 0.8422,
+   "test_recall": 0.9995,
+   "derive_f1": 0.909
+  },
+  "L0#69": {
+   "label": "token index 16",
+   "kind": "positional",
+   "confidence": "high",
+   "seeds": "12",
+   "test_f1": 0.988,
+   "test_precision": 0.9902,
+   "test_recall": 0.9853,
+   "derive_f1": 0.985
+  },
+  "L0#2116": {
+   "label": "'C' then 'C'",
+   "kind": "context",
+   "confidence": "low",
+   "seeds": "024",
+   "test_f1": 0.577,
+   "test_precision": 0.874,
+   "test_recall": 0.4309,
+   "derive_f1": 0.575
+  },
+  "L0#2692": {
+   "label": "token indices 14,36,109,119",
+   "kind": "positional",
+   "confidence": "high",
+   "seeds": "1234",
+   "test_f1": 0.996,
+   "test_precision": 0.9987,
+   "test_recall": 0.993,
+   "derive_f1": 0.991
+  },
+  "L0#2764": {
+   "label": "token 3+ into an unbroken atom/bond run",
+   "kind": "structural",
+   "confidence": "low",
+   "seeds": "01234",
+   "test_f1": 0.547,
+   "test_precision": 0.8233,
+   "test_recall": 0.4092,
+   "derive_f1": 0.542
   },
   "L0#2904": {
-   "label": "indices 19/28/41/50/54 (quasi-periodic)",
+   "label": "token indices 18,27,40,49,53,72,85,95,99,100,123,168",
    "kind": "positional",
    "confidence": "high",
    "seeds": "0124",
-   "test_f1": 0.981,
-   "test_precision": 0.9873,
-   "test_recall": 0.9757,
-   "train_f1": 0.978
+   "test_f1": 0.982,
+   "test_precision": 0.9901,
+   "test_recall": 0.9745,
+   "derive_f1": 0.981
   },
-  "L0#373": {
-   "label": "token index 20 or 42",
+  "L0#3771": {
+   "label": "token index 2",
    "kind": "positional",
    "confidence": "high",
    "seeds": "24",
-   "test_f1": 0.95,
-   "test_precision": 0.9047,
+   "test_f1": 0.943,
+   "test_precision": 0.8922,
    "test_recall": 1.0,
-   "train_f1": 0.953
+   "derive_f1": 0.94
   },
-  "L0#581": {
-   "label": "the token right after an N",
+  "L0#1300": {
+   "label": "every token at index 3-4",
+   "kind": "positional",
+   "confidence": "high",
+   "seeds": "0124",
+   "test_f1": 0.999,
+   "test_precision": 0.9982,
+   "test_recall": 1.0,
+   "derive_f1": 0.999
+  },
+  "L0#640": {
+   "label": "token indices 15,158",
+   "kind": "positional",
+   "confidence": "high",
+   "seeds": "0124",
+   "test_f1": 0.97,
+   "test_precision": 0.9529,
+   "test_recall": 0.9878,
+   "derive_f1": 0.968
+  },
+  "L0#1518": {
+   "label": "token index 11",
+   "kind": "positional",
+   "confidence": "high",
+   "seeds": "124",
+   "test_f1": 0.928,
+   "test_precision": 0.8654,
+   "test_recall": 1.0,
+   "derive_f1": 0.933
+  },
+  "L2#2655": {
+   "label": "the token 'C'",
    "kind": "context",
+   "confidence": "low",
+   "seeds": "124",
+   "test_f1": 0.329,
+   "test_precision": 0.829,
+   "test_recall": 0.205,
+   "derive_f1": 0.328
+  },
+  "L0#425": {
+   "label": "every token at index 29-31",
+   "kind": "positional",
+   "confidence": "high",
+   "seeds": "024",
+   "test_f1": 0.993,
+   "test_precision": 0.987,
+   "test_recall": 1.0,
+   "derive_f1": 0.989
+  },
+  "L0#519": {
+   "label": "token index 2",
+   "kind": "positional",
+   "confidence": "high",
+   "seeds": "024",
+   "test_f1": 1.0,
+   "test_precision": 1.0,
+   "test_recall": 1.0,
+   "derive_f1": 1.0
+  },
+  "L0#373": {
+   "label": "token indices 19,41",
+   "kind": "positional",
+   "confidence": "high",
+   "seeds": "24",
+   "test_f1": 0.945,
+   "test_precision": 0.8966,
+   "test_recall": 1.0,
+   "derive_f1": 0.947
+  },
+  "L0#3114": {
+   "label": "token index 8",
+   "kind": "positional",
+   "confidence": "high",
+   "seeds": "2",
+   "test_f1": 0.99,
+   "test_precision": 0.981,
+   "test_recall": 1.0,
+   "derive_f1": 0.984
+  },
+  "L0#258": {
+   "label": "token index 5",
+   "kind": "positional",
+   "confidence": "high",
+   "seeds": "24",
+   "test_f1": 0.962,
+   "test_precision": 1.0,
+   "test_recall": 0.9263,
+   "derive_f1": 0.958
+  },
+  "L0#3406": {
+   "label": "every token at index 21-28",
+   "kind": "positional",
    "confidence": "medium",
-   "seeds": "01234",
-   "test_f1": 0.839,
-   "test_precision": 0.7263,
-   "test_recall": 0.9921,
-   "train_f1": 0.837
+   "seeds": "2",
+   "test_f1": 0.748,
+   "test_precision": 0.8271,
+   "test_recall": 0.6834,
+   "derive_f1": 0.756
+  },
+  "L0#575": {
+   "label": "'C' then '('",
+   "kind": "context",
+   "confidence": "low",
+   "seeds": "4",
+   "test_f1": 0.444,
+   "test_precision": 0.3439,
+   "test_recall": 0.6247,
+   "derive_f1": 0.454
+  },
+  "L0#2308": {
+   "label": "token indices 32,33,101,105,115,141",
+   "kind": "positional",
+   "confidence": "high",
+   "seeds": "2",
+   "test_f1": 0.946,
+   "test_precision": 0.9096,
+   "test_recall": 0.9858,
+   "derive_f1": 0.951
   },
   "L0#1584": {
-   "label": "the token right after an N (weak)",
+   "label": "the token 'N'",
    "kind": "context",
    "confidence": "low",
    "seeds": "2",
-   "test_f1": 0.423,
-   "test_precision": 0.6602,
-   "test_recall": 0.3117,
-   "train_f1": 0.416
-  },
-  "L0#2116": {
-   "label": "the token after '=CC'",
-   "kind": "context",
-   "confidence": "medium",
-   "seeds": "024",
-   "test_f1": 0.899,
-   "test_precision": 0.8298,
-   "test_recall": 0.9818,
-   "train_f1": 0.901
+   "test_f1": 0.436,
+   "test_precision": 0.677,
+   "test_recall": 0.321,
+   "derive_f1": 0.412
   },
   "L1#2141": {
-   "label": "the token after '=C'/'=N'/'=O'",
+   "label": "the token right after '='",
    "kind": "context",
    "confidence": "high",
    "seeds": "4",
    "test_f1": 0.977,
-   "test_precision": 0.9768,
-   "test_recall": 0.9773,
-   "train_f1": 0.976
-  },
-  "L0#2764": {
-   "label": "4th-7th token of an unbroken atom/bond run",
-   "kind": "structural",
-   "confidence": "medium",
-   "seeds": "01234",
-   "test_f1": 0.758,
-   "test_precision": 0.7803,
-   "test_recall": 0.7361,
-   "train_f1": 0.75
-  },
-  "L2#2655": {
-   "label": "the '(' opening a branch on C or S",
-   "kind": "context",
-   "confidence": "low",
-   "seeds": "124",
-   "test_f1": 0.385,
-   "test_precision": 0.3265,
-   "test_recall": 0.4699,
-   "train_f1": 0.385
-  },
-  "L0#575": {
-   "label": "after a C plus ring-digit/bracket",
-   "kind": "context",
-   "confidence": "medium",
-   "seeds": "4",
-   "test_f1": 0.653,
-   "test_precision": 0.8813,
-   "test_recall": 0.5184,
-   "train_f1": 0.642
-  },
-  "L0#2010": {
-   "label": "token index 10",
-   "kind": "positional",
-   "confidence": "low",
-   "seeds": "01234",
-   "test_f1": 0.573,
-   "test_precision": 0.4016,
-   "test_recall": 1.0,
-   "train_f1": 0.573
+   "test_precision": 0.9772,
+   "test_recall": 0.9777,
+   "derive_f1": 0.976
   }
  }
 }
