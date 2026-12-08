@@ -1,60 +1,515 @@
 {
-  "_about": "Hand labels written by reading per-token activation dossiers (top-400 firings, token-in-context) for the aux_x10 run. 'basis' is the evidence; 'kind' says whether the latent keys on chemistry, raw sequence position, or SMILES syntax. Position medians are over each latent's top-400 firings; IQR 0 means every one of those 400 landed on the same token index.",
-  "labels": {
-    "L0#2764": {"label": "saturated ring carbon (cyclohexyl / piperidinyl / oxanyl)", "kind": "chemical", "confidence": "high",
-      "basis": "79% of top firings on C, 9% on O; atom is a non-aromatic ring carbon 56% (ring6) + 12% (ring7) + 5% (ring5), O(ring6) 8%; neighbours CC 68%. Contexts are C1CCCCC1, C1CCCCN1, C1OCCCC1. Position IQR 21, r(1/len)=-0.008, so neither positional nor size."},
-    "L2#2655": {"label": "the '(' opening a carbonyl branch, dominated by acetamido NC(C)=O", "kind": "syntax+chemical", "confidence": "high",
-      "basis": "99% of top firings on '('. Top contexts are NC(C)=O and NC(=O) acetamido/anilide. Only layer-2 latent here; r(1/len)=-0.142."},
-    "L0#3771": {"label": "the '=' opening a 2-methyl azole ring (CC1=N..., CC1=C...)", "kind": "chemical", "confidence": "high",
-      "basis": "96% of top firings on '='. Every top context is CC1=NN, CC1=NC, CC1=NO, CC1=CN, CC1=CS - a methyl on a 5-membered heteroaromatic at ring-opening. Fires at index 3, so position and motif are confounded."},
-    "L0#2116": {"label": "the '=' of a double bond, mostly carbonyl C=O", "kind": "syntax", "confidence": "high",
-      "basis": "86% on '=', 13% on '('. No atom-level preference. Position IQR 10. Generic unsaturation, not ester-specific."},
-    "L1#2141": {"label": "heteroaromatic ring atom near ring opening (pyrazole / imidazole / pyridine)", "kind": "chemical", "confidence": "medium",
-      "basis": "atom is aromatic 44% C(ring6) + 19% N(ring5) + 9% C(ring5); neighbours CCN 17%, CN 15%. Contexts C1=NC(...), CC(C)C1=NN(...). Position IQR 9, r(1/len)=-0.009."},
-    "L0#581": {"label": "token index 2 of molecules written CN... - N-methyl sulfonamide and carbamate openings", "kind": "positional+motif", "confidence": "medium",
-      "basis": "median position 2 (IQR 1) but 94 distinct positions overall; 42% ring digits, 32% '('; neighbours CNO 13%. Every top context is CNS(=O)(=O), CN1C(=O) or CN(C. r(1/len)=0.037."},
-    "L0#1584": {"label": "'(' in short molecules, often an aryl/heteroaryl carboxylic acid O=C(O)", "kind": "mixed", "confidence": "low",
-      "basis": "55% on '('. Top contexts unusually short: O=C(O)C1=CN=CC=N1, O=C(O)C1=CC=NC=C1, CC1=CC=NC(N)=C1. Position IQR 11. Likely keys on short sequences as much as on the acid."},
-    "L0#575": {"label": "no coherent label - broad aliphatic/aromatic carbon", "kind": "none", "confidence": "low",
-      "basis": "widest spread of any latent (position IQR 38). Atom mix C 12%, C(ar)(ring6) 10%, N 8%, O 4% - close to corpus. Contexts share nothing."},
-    "L0#373": {"label": "no coherent label - aromatic carbon late in the string", "kind": "weak-positional", "confidence": "low",
-      "basis": "position IQR 22 but median 42 and relative position 0.81; atom C(ar)(ring6) 32%. Several contexts are truncated mid-ring."},
-
-    "L0#519": {"label": "token index 3 - unconditional", "kind": "positional", "confidence": "high",
-      "basis": "fires at index 3 in all 4139 molecules, unique position count = 1 over every one of its 4139 firings. r(1/len)=0.788."},
-    "L0#2257": {"label": "token index 10 (inverse sequence length)", "kind": "positional", "confidence": "high",
-      "basis": "top-400 all at index 10. r(mean-pooled act, 1/length)=0.963 - the strongest size proxy in the run."},
-    "L0#1300": {"label": "token index 5, aliphatic carbon bonded to N", "kind": "positional", "confidence": "high",
-      "basis": "top-400 all at index 5; atom aliphatic C 21%, neighbours CN 21%. r(1/len)=0.896."},
-    "L0#2652": {"label": "token index 7 (inverse sequence length)", "kind": "positional", "confidence": "high", "basis": "top-400 at index 7, IQR 1. r(1/len)=0.895."},
-    "L0#3406": {"label": "token index 26 (inverse sequence length, negative polarity)", "kind": "positional", "confidence": "high", "basis": "top-400 at index 26, IQR 1. r(1/len)=-0.875."},
-    "L0#3464": {"label": "token index 14 (inverse sequence length)", "kind": "positional", "confidence": "high",
-      "basis": "top-400 at index 14, IQR 1. Densest latent in the run at 20.6% of tokens. r(1/len)=0.872."},
-    "L0#2838": {"label": "token index 14, often a branch-closing ')'", "kind": "positional", "confidence": "high", "basis": "62% on ')', top-400 at index 14. r(1/len)=0.741."},
-    "L0#2191": {"label": "token index 20 (inverse sequence length)", "kind": "positional", "confidence": "high", "basis": "top-400 all at index 20. r(1/len)=0.684."},
-    "L0#258": {"label": "ring-opening digit at index 6, typically O=C(CN1 glycinamide", "kind": "positional+motif", "confidence": "medium",
-      "basis": "top-400 all at index 6, 47% ring digits. Nearly every context opens O=C(CN1 or O=C(NC1. r(1/len)=0.662."},
-    "L0#2904": {"label": "token index 41 (inverse sequence length, negative polarity)", "kind": "positional", "confidence": "high", "basis": "top-400 all at index 41. r(1/len)=-0.659."},
-    "L0#2505": {"label": "token index 22 (inverse sequence length)", "kind": "positional", "confidence": "high", "basis": "top-400 all at index 22. r(1/len)=0.589."},
-    "L0#340": {"label": "token index 38 (inverse sequence length, negative polarity)", "kind": "positional", "confidence": "high", "basis": "top-400 at index 38 (392/400), 17 distinct positions overall. r(1/len)=-0.579."},
-    "L0#903": {"label": "token index 42 (inverse sequence length, negative polarity)", "kind": "positional", "confidence": "high", "basis": "top-400 all at index 42. r(1/len)=-0.569."},
-    "L0#3114": {"label": "token index 9, ring-opening digit after a tert-butyl / isopropyl", "kind": "positional+motif", "confidence": "medium",
-      "basis": "top-400 all at index 9, 34% ring digits. Contexts dominated by CC(C)(C)N1 and CC(C)C1. r(1/len)=0.554."},
-    "L0#67": {"label": "token index 36 - aromatic ring carbon", "kind": "positional", "confidence": "high", "basis": "top-400 all at index 36; atom C(ar)(ring6) 33%. r(1/len)=0.005, so positional without being a size proxy."},
-    "L0#69": {"label": "token index 17 - aromatic ring carbon", "kind": "positional", "confidence": "high", "basis": "top-400 all at index 17; atom C(ar)(ring6) 41%. r(1/len)=0.391."},
-    "L0#425": {"label": "token index 31 - aromatic ring carbon", "kind": "positional", "confidence": "high", "basis": "top-400 all at index 31; atom C(ar)(ring6) 40%. r(1/len)=0.420."},
-    "L0#651": {"label": "token index 35 - aromatic ring carbon", "kind": "positional", "confidence": "high", "basis": "top-400 at index 35, IQR 1; atom C(ar)(ring6) 32%. r(1/len)=0.243."},
-    "L0#1421": {"label": "token index 39 - aromatic ring carbon, often on '='", "kind": "positional", "confidence": "high", "basis": "top-400 at index 39, IQR 1; 31% on '=', atom C(ar)(ring6) 30%. r(1/len)=-0.235."},
-    "L0#1518": {"label": "token index 12 - carbon alpha to an amide N", "kind": "positional", "confidence": "medium",
-      "basis": "top-400 all at index 12; 58% on C, neighbours CC 47%. Contexts repeatedly CC(=O)NCC and NC(=O)C. r(1/len)=0.512."},
-    "L0#2010": {"label": "token index 10 - alkene/aromatic carbon, often in a C=C chain", "kind": "positional", "confidence": "medium",
-      "basis": "top-400 all at index 10; atom C(ar)(ring6) 30%, C(ar)(ring5) 12%. Several contexts show /C=C/ acrylamide. r(1/len)=0.228."},
-    "L0#2308": {"label": "token index 33 - aromatic ring carbon", "kind": "positional", "confidence": "high", "basis": "top-400 all at index 33; atom C(ar)(ring6) 36%. r(1/len)=0.274."},
-    "L0#2692": {"label": "token index 37 - aromatic ring carbon in a fused bicycle", "kind": "positional", "confidence": "medium",
-      "basis": "top-400 all at index 37; atom C(ar)(ring6) 40%. Contexts are benzothiazole/quinoline-like fused systems. r(1/len)=0.262."},
-    "L0#3724": {"label": "token index 11 - aromatic carbon, often anilide CC(=O)NC1=CC", "kind": "positional", "confidence": "medium",
-      "basis": "top-400 all at index 11; 49% C, 32% ')'. Contexts repeatedly CC(=O)NC1=CC=C. r(1/len)=-0.025, so positional without size coupling."},
-    "L0#640": {"label": "token index 16 - aromatic ring carbon", "kind": "positional", "confidence": "high",
-      "basis": "top-400 all at index 16; atom C(ar)(ring6) 35%. No fluorine enrichment at all, so the rdkit 'trifluoromethyl' label is unsupported. r(1/len)=0.411."}
+ "_about": "Labels regenerated from measurements over ALL firings (not the top 400). Earlier hand labels were withdrawn: checked against full data, the three 'chemical' ones scored lift 1.6x / 10.3x / 19.1x with precision 16% / 27% / 16%.",
+ "labels": {
+  "L0#3464": {
+   "label": "no dominant position or token (top: index 12 11%, 'C' 37%); 9.33 firings per molecule, count-vs-length r=+0.39, size-proxy r=+0.87",
+   "kind": "unclear",
+   "confidence": "high",
+   "stats": {
+    "firings": 38625,
+    "per_molecule": 9.33,
+    "top_position": 12,
+    "top_position_share": 0.107,
+    "top_token": "C",
+    "top_token_share": 0.369,
+    "r_count_length": 0.392,
+    "r_sizeproxy": 0.872
+   }
+  },
+  "L0#2257": {
+   "label": "no dominant position or token (top: index 7 14%, 'C' 39%); fires 7.12x per molecule regardless of length, so mean-pooling makes it a 1/length (molecular size) proxy, r=+0.96",
+   "kind": "size-proxy",
+   "confidence": "high",
+   "stats": {
+    "firings": 29471,
+    "per_molecule": 7.12,
+    "top_position": 7,
+    "top_position_share": 0.14,
+    "top_token": "C",
+    "top_token_share": 0.389,
+    "r_count_length": 0.123,
+    "r_sizeproxy": 0.963
+   }
+  },
+  "L0#2191": {
+   "label": "no dominant position or token (top: index 19 23%, 'C' 35%); fires 4.18x per molecule regardless of length, so mean-pooling makes it a 1/length (molecular size) proxy, r=+0.68",
+   "kind": "size-proxy",
+   "confidence": "high",
+   "stats": {
+    "firings": 17286,
+    "per_molecule": 4.18,
+    "top_position": 19,
+    "top_position_share": 0.234,
+    "top_token": "C",
+    "top_token_share": 0.353,
+    "r_count_length": 0.319,
+    "r_sizeproxy": 0.684
+   }
+  },
+  "L0#1421": {
+   "label": "no dominant position or token (top: index 36 17%, 'C' 37%); firing count scales with length (r=+0.73), 5.31x per molecule on average",
+   "kind": "density",
+   "confidence": "low",
+   "stats": {
+    "firings": 21977,
+    "per_molecule": 5.31,
+    "top_position": 36,
+    "top_position_share": 0.167,
+    "top_token": "C",
+    "top_token_share": 0.37,
+    "r_count_length": 0.73,
+    "r_sizeproxy": -0.235
+   }
+  },
+  "L0#2838": {
+   "label": "no dominant position or token (top: index 12 33%, 'C' 39%); fires 3.00x per molecule regardless of length, so mean-pooling makes it a 1/length (molecular size) proxy, r=+0.74",
+   "kind": "size-proxy",
+   "confidence": "high",
+   "stats": {
+    "firings": 12414,
+    "per_molecule": 3.0,
+    "top_position": 12,
+    "top_position_share": 0.331,
+    "top_token": "C",
+    "top_token_share": 0.386,
+    "r_count_length": 0.133,
+    "r_sizeproxy": 0.741
+   }
+  },
+  "L0#2652": {
+   "label": "no dominant position or token (top: index 6 50%, 'C' 38%); fires 2.00x per molecule regardless of length, so mean-pooling makes it a 1/length (molecular size) proxy, r=+0.89",
+   "kind": "size-proxy",
+   "confidence": "high",
+   "stats": {
+    "firings": 8296,
+    "per_molecule": 2.0,
+    "top_position": 6,
+    "top_position_share": 0.499,
+    "top_token": "C",
+    "top_token_share": 0.377,
+    "r_count_length": 0.054,
+    "r_sizeproxy": 0.895
+   }
+  },
+  "L0#581": {
+   "label": "no dominant position or token (top: index 9 4%, 'C' 51%); 4.33 firings per molecule, count-vs-length r=+0.47, size-proxy r=+0.04",
+   "kind": "unclear",
+   "confidence": "low",
+   "stats": {
+    "firings": 17913,
+    "per_molecule": 4.33,
+    "top_position": 9,
+    "top_position_share": 0.043,
+    "top_token": "C",
+    "top_token_share": 0.511,
+    "r_count_length": 0.468,
+    "r_sizeproxy": 0.037
+   }
+  },
+  "L0#2010": {
+   "label": "no dominant position or token (top: index 10 39%, 'C' 39%); firing count scales with length (r=+0.84), 2.53x per molecule on average",
+   "kind": "density",
+   "confidence": "low",
+   "stats": {
+    "firings": 10487,
+    "per_molecule": 2.53,
+    "top_position": 10,
+    "top_position_share": 0.394,
+    "top_token": "C",
+    "top_token_share": 0.393,
+    "r_count_length": 0.842,
+    "r_sizeproxy": 0.228
+   }
+  },
+  "L0#340": {
+   "label": "always at token index 38; firing count scales with length (r=+0.83), 1.31x per molecule on average",
+   "kind": "density",
+   "confidence": "high",
+   "stats": {
+    "firings": 5403,
+    "per_molecule": 1.31,
+    "top_position": 38,
+    "top_position_share": 0.643,
+    "top_token": "C",
+    "top_token_share": 0.358,
+    "r_count_length": 0.828,
+    "r_sizeproxy": -0.579
+   }
+  },
+  "L0#2505": {
+   "label": "no dominant position or token (top: index 22 46%, 'C' 36%); fires 2.12x per molecule regardless of length, so mean-pooling makes it a 1/length (molecular size) proxy, r=+0.59",
+   "kind": "size-proxy",
+   "confidence": "low",
+   "stats": {
+    "firings": 8758,
+    "per_molecule": 2.12,
+    "top_position": 22,
+    "top_position_share": 0.456,
+    "top_token": "C",
+    "top_token_share": 0.365,
+    "r_count_length": 0.261,
+    "r_sizeproxy": 0.589
+   }
+  },
+  "L0#67": {
+   "label": "always at token index 36; firing count scales with length (r=+0.65), 0.99x per molecule on average",
+   "kind": "density",
+   "confidence": "high",
+   "stats": {
+    "firings": 4084,
+    "per_molecule": 0.99,
+    "top_position": 36,
+    "top_position_share": 0.897,
+    "top_token": "C",
+    "top_token_share": 0.385,
+    "r_count_length": 0.651,
+    "r_sizeproxy": 0.005
+   }
+  },
+  "L0#651": {
+   "label": "no dominant position or token (top: index 33 33%, 'C' 39%); 2.77 firings per molecule, count-vs-length r=+0.53, size-proxy r=+0.24",
+   "kind": "unclear",
+   "confidence": "low",
+   "stats": {
+    "firings": 11454,
+    "per_molecule": 2.77,
+    "top_position": 33,
+    "top_position_share": 0.328,
+    "top_token": "C",
+    "top_token_share": 0.392,
+    "r_count_length": 0.526,
+    "r_sizeproxy": 0.243
+   }
+  },
+  "L0#2116": {
+   "label": "fires on the '=' token (71%); 2.53 firings per molecule, count-vs-length r=+0.42, size-proxy r=-0.11",
+   "kind": "unclear",
+   "confidence": "high",
+   "stats": {
+    "firings": 10472,
+    "per_molecule": 2.53,
+    "top_position": 6,
+    "top_position_share": 0.051,
+    "top_token": "=",
+    "top_token_share": 0.71,
+    "r_count_length": 0.425,
+    "r_sizeproxy": -0.107
+   }
+  },
+  "L0#2764": {
+   "label": "no dominant position or token (top: index 7 3%, 'C' 55%); 5.06 firings per molecule, count-vs-length r=+0.27, size-proxy r=-0.01",
+   "kind": "unclear",
+   "confidence": "low",
+   "stats": {
+    "firings": 20923,
+    "per_molecule": 5.06,
+    "top_position": 7,
+    "top_position_share": 0.035,
+    "top_token": "C",
+    "top_token_share": 0.547,
+    "r_count_length": 0.268,
+    "r_sizeproxy": -0.008
+   }
+  },
+  "L0#2904": {
+   "label": "no dominant position or token (top: index 19 31%, 'C' 38%); firing count scales with length (r=+0.91), 3.13x per molecule on average",
+   "kind": "density",
+   "confidence": "high",
+   "stats": {
+    "firings": 12953,
+    "per_molecule": 3.13,
+    "top_position": 19,
+    "top_position_share": 0.311,
+    "top_token": "C",
+    "top_token_share": 0.377,
+    "r_count_length": 0.908,
+    "r_sizeproxy": -0.659
+   }
+  },
+  "L0#1300": {
+   "label": "no dominant position or token (top: index 4 50%, 'C' 42%); fires 2.00x per molecule regardless of length, so mean-pooling makes it a 1/length (molecular size) proxy, r=+0.90",
+   "kind": "size-proxy",
+   "confidence": "high",
+   "stats": {
+    "firings": 8293,
+    "per_molecule": 2.0,
+    "top_position": 4,
+    "top_position_share": 0.499,
+    "top_token": "C",
+    "top_token_share": 0.416,
+    "r_count_length": 0.002,
+    "r_sizeproxy": 0.896
+   }
+  },
+  "L0#640": {
+   "label": "always at token index 16; 1.03 firings per molecule, count-vs-length r=+0.23, size-proxy r=+0.41",
+   "kind": "unclear",
+   "confidence": "high",
+   "stats": {
+    "firings": 4267,
+    "per_molecule": 1.03,
+    "top_position": 16,
+    "top_position_share": 0.947,
+    "top_token": "C",
+    "top_token_share": 0.363,
+    "r_count_length": 0.235,
+    "r_sizeproxy": 0.411
+   }
+  },
+  "L0#425": {
+   "label": "no dominant position or token (top: index 30 33%, 'C' 40%); 2.83 firings per molecule, count-vs-length r=+0.48, size-proxy r=+0.42",
+   "kind": "unclear",
+   "confidence": "low",
+   "stats": {
+    "firings": 11702,
+    "per_molecule": 2.83,
+    "top_position": 30,
+    "top_position_share": 0.328,
+    "top_token": "C",
+    "top_token_share": 0.399,
+    "r_count_length": 0.476,
+    "r_sizeproxy": 0.42
+   }
+  },
+  "L0#519": {
+   "label": "always at token index 3; fires 1.00x per molecule regardless of length, so mean-pooling makes it a 1/length (molecular size) proxy, r=+0.79",
+   "kind": "size-proxy",
+   "confidence": "high",
+   "stats": {
+    "firings": 4139,
+    "per_molecule": 1.0,
+    "top_position": 3,
+    "top_position_share": 1.0,
+    "top_token": "C",
+    "top_token_share": 0.308,
+    "r_count_length": 0.0,
+    "r_sizeproxy": 0.788
+   }
+  },
+  "L0#3724": {
+   "label": "always at token index 11; firing count scales with length (r=+0.85), 1.54x per molecule on average",
+   "kind": "density",
+   "confidence": "high",
+   "stats": {
+    "firings": 6367,
+    "per_molecule": 1.54,
+    "top_position": 11,
+    "top_position_share": 0.647,
+    "top_token": "C",
+    "top_token_share": 0.369,
+    "r_count_length": 0.846,
+    "r_sizeproxy": -0.025
+   }
+  },
+  "L0#69": {
+   "label": "always at token index 17; 0.98 firings per molecule, count-vs-length r=+0.18, size-proxy r=+0.39",
+   "kind": "unclear",
+   "confidence": "high",
+   "stats": {
+    "firings": 4065,
+    "per_molecule": 0.98,
+    "top_position": 17,
+    "top_position_share": 0.986,
+    "top_token": "C",
+    "top_token_share": 0.361,
+    "r_count_length": 0.177,
+    "r_sizeproxy": 0.391
+   }
+  },
+  "L0#2692": {
+   "label": "no dominant position or token (top: index 15 52%, 'C' 38%); 1.85 firings per molecule, count-vs-length r=+0.52, size-proxy r=+0.26",
+   "kind": "unclear",
+   "confidence": "low",
+   "stats": {
+    "firings": 7658,
+    "per_molecule": 1.85,
+    "top_position": 15,
+    "top_position_share": 0.523,
+    "top_token": "C",
+    "top_token_share": 0.376,
+    "r_count_length": 0.517,
+    "r_sizeproxy": 0.262
+   }
+  },
+  "L0#1518": {
+   "label": "always at token index 12; fires 1.14x per molecule regardless of length, so mean-pooling makes it a 1/length (molecular size) proxy, r=+0.51",
+   "kind": "size-proxy",
+   "confidence": "high",
+   "stats": {
+    "firings": 4701,
+    "per_molecule": 1.14,
+    "top_position": 12,
+    "top_position_share": 0.874,
+    "top_token": "C",
+    "top_token_share": 0.408,
+    "r_count_length": 0.165,
+    "r_sizeproxy": 0.512
+   }
+  },
+  "L2#2655": {
+   "label": "no dominant position or token (top: index 3 8%, '(' 37%); 4.43 firings per molecule, count-vs-length r=+0.57, size-proxy r=-0.14",
+   "kind": "unclear",
+   "confidence": "low",
+   "stats": {
+    "firings": 18316,
+    "per_molecule": 4.43,
+    "top_position": 3,
+    "top_position_share": 0.077,
+    "top_token": "(",
+    "top_token_share": 0.369,
+    "r_count_length": 0.569,
+    "r_sizeproxy": -0.142
+   }
+  },
+  "L0#903": {
+   "label": "no dominant position or token (top: index 41 30%, 'C' 34%); firing count scales with length (r=+0.75), 2.61x per molecule on average",
+   "kind": "density",
+   "confidence": "low",
+   "stats": {
+    "firings": 10809,
+    "per_molecule": 2.61,
+    "top_position": 41,
+    "top_position_share": 0.296,
+    "top_token": "C",
+    "top_token_share": 0.337,
+    "r_count_length": 0.753,
+    "r_sizeproxy": -0.569
+   }
+  },
+  "L0#3771": {
+   "label": "always at token index 3; fires 1.13x per molecule regardless of length, so mean-pooling makes it a 1/length (molecular size) proxy, r=+0.58",
+   "kind": "size-proxy",
+   "confidence": "high",
+   "stats": {
+    "firings": 4661,
+    "per_molecule": 1.13,
+    "top_position": 3,
+    "top_position_share": 0.888,
+    "top_token": "=",
+    "top_token_share": 0.302,
+    "r_count_length": 0.096,
+    "r_sizeproxy": 0.579
+   }
+  },
+  "L0#373": {
+   "label": "no dominant position or token (top: index 20 52%, 'C' 36%); firing count scales with length (r=+0.71), 1.89x per molecule on average",
+   "kind": "density",
+   "confidence": "low",
+   "stats": {
+    "firings": 7828,
+    "per_molecule": 1.89,
+    "top_position": 20,
+    "top_position_share": 0.515,
+    "top_token": "C",
+    "top_token_share": 0.357,
+    "r_count_length": 0.711,
+    "r_sizeproxy": -0.231
+   }
+  },
+  "L0#3114": {
+   "label": "always at token index 9; fires 1.02x per molecule regardless of length, so mean-pooling makes it a 1/length (molecular size) proxy, r=+0.55",
+   "kind": "size-proxy",
+   "confidence": "high",
+   "stats": {
+    "firings": 4233,
+    "per_molecule": 1.02,
+    "top_position": 9,
+    "top_position_share": 0.974,
+    "top_token": "C",
+    "top_token_share": 0.382,
+    "r_count_length": 0.028,
+    "r_sizeproxy": 0.554
+   }
+  },
+  "L0#258": {
+   "label": "always at token index 6; fires 0.92x per molecule regardless of length, so mean-pooling makes it a 1/length (molecular size) proxy, r=+0.66",
+   "kind": "size-proxy",
+   "confidence": "high",
+   "stats": {
+    "firings": 3812,
+    "per_molecule": 0.92,
+    "top_position": 6,
+    "top_position_share": 1.0,
+    "top_token": "C",
+    "top_token_share": 0.388,
+    "r_count_length": -0.015,
+    "r_sizeproxy": 0.662
+   }
+  },
+  "L0#3406": {
+   "label": "no dominant position or token (top: index 26 13%, 'C' 39%); firing count scales with length (r=+0.89), 6.30x per molecule on average",
+   "kind": "density",
+   "confidence": "high",
+   "stats": {
+    "firings": 26076,
+    "per_molecule": 6.3,
+    "top_position": 26,
+    "top_position_share": 0.128,
+    "top_token": "C",
+    "top_token_share": 0.39,
+    "r_count_length": 0.889,
+    "r_sizeproxy": -0.875
+   }
+  },
+  "L0#2308": {
+   "label": "no dominant position or token (top: index 33 46%, 'C' 41%); 1.96 firings per molecule, count-vs-length r=+0.36, size-proxy r=+0.27",
+   "kind": "unclear",
+   "confidence": "low",
+   "stats": {
+    "firings": 8112,
+    "per_molecule": 1.96,
+    "top_position": 33,
+    "top_position_share": 0.464,
+    "top_token": "C",
+    "top_token_share": 0.409,
+    "r_count_length": 0.357,
+    "r_sizeproxy": 0.274
+   }
+  },
+  "L0#1584": {
+   "label": "no dominant position or token (top: index 17 5%, 'C' 55%); 1.54 firings per molecule, count-vs-length r=-0.10, size-proxy r=+0.29",
+   "kind": "unclear",
+   "confidence": "low",
+   "stats": {
+    "firings": 6378,
+    "per_molecule": 1.54,
+    "top_position": 17,
+    "top_position_share": 0.049,
+    "top_token": "C",
+    "top_token_share": 0.55,
+    "r_count_length": -0.1,
+    "r_sizeproxy": 0.289
+   }
+  },
+  "L0#575": {
+   "label": "no dominant position or token (top: index 3 7%, 'C' 46%); 5.24 firings per molecule, count-vs-length r=+0.18, size-proxy r=+0.22",
+   "kind": "unclear",
+   "confidence": "low",
+   "stats": {
+    "firings": 21690,
+    "per_molecule": 5.24,
+    "top_position": 3,
+    "top_position_share": 0.073,
+    "top_token": "C",
+    "top_token_share": 0.462,
+    "r_count_length": 0.184,
+    "r_sizeproxy": 0.216
+   }
+  },
+  "L1#2141": {
+   "label": "no dominant position or token (top: index 5 3%, 'C' 35%); firing count scales with length (r=+0.71), 6.95x per molecule on average",
+   "kind": "density",
+   "confidence": "low",
+   "stats": {
+    "firings": 28761,
+    "per_molecule": 6.95,
+    "top_position": 5,
+    "top_position_share": 0.033,
+    "top_token": "C",
+    "top_token_share": 0.352,
+    "r_count_length": 0.707,
+    "r_sizeproxy": -0.009
+   }
   }
+ }
 }
