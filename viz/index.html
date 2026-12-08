@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PXR circuit explorer</title>
+<meta name="claude:search" content="An interpretability tool for inspecting circuits found by a cross-layer transcoder in a chemistry language model. Pick a molecule and see an attribution graph: nodes are sparse latents at token positions of the tokenised SMILES, laid out by layer, with weighted edges to the predicted PXR potency. Shows the molecular structure, a per-token activation grid, and a contribution table. Resembles the attribution graph viewer from Anthropic's circuit tracing work.">
+<script src="https://cdn.jsdelivr.net/npm/smiles-drawer@2.1.7/dist/smiles-drawer.min.js"></script>
+<style>
+  :root{
+    --bg:#ffffff; --panel:#ffffff; --sub:#f7f7f6; --line:#e3e1dd; --line2:#efedea;
+    --ink:#1a1a19; --dim:#6b6a67; --faint:#9c9a96;
+    --pos:#2b6cb0; --posl:#7aa9d6; --neg:#c0462f; --negl:#e0a090;
+    --sel:#1a1a19;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);
+    font:13.5px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .wrap{display:grid;grid-template-columns:272px 1fr;height:100vh;min-height:0}
+  @media (max-width:980px){.wrap{grid-template-columns:1fr;height:auto}}
+
+  aside{background:var(--sub);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;min-height:0}
+  .brand{padding:15px 16px 11px;border-bottom:1px solid var(--line)}
+  .brand h1{margin:0;font-size:14.5px;letter-spacing:-.01em}
+  .brand p{margin:3px 0 0;font-size:11px;color:var(--dim)}
+  .controls{padding:10px 13px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+  select,input[type=search]{width:100%;background:#fff;color:var(--ink);
+    border:1px solid var(--line);border-radius:5px;padding:6px 8px;font-size:12.5px;
+    font-family:inherit}
+  label.lbl{font-size:10px;letter-spacing:.07em;text-transform:uppercase;
+    color:var(--faint);display:block;margin-bottom:3px;font-weight:600}
+  .list{flex:1;overflow-y:auto;min-height:0;background:#fff}
+  @media (max-width:980px){.list{max-height:36vh}}
+  .mol{padding:6px 13px;cursor:pointer;border-bottom:1px solid var(--line2);
+    display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .mol:hover{background:var(--sub)}
+  .mol.sel{background:#eef2f7;box-shadow:inset 3px 0 0 var(--pos)}
+  .mol .nm{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mol .vy{font-family:var(--mono);font-size:10.5px;color:var(--dim);flex:none}
+  .tag{font-size:9px;padding:0 4px;border-radius:3px;border:1px solid var(--line);
+    color:var(--faint);margin-left:4px}
+  .tag.te{color:var(--pos);border-color:var(--posl)}
+
+  main{overflow-y:auto;min-height:0;padding:16px 22px 70px}
+  .hd{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;
+    justify-content:space-between;margin-bottom:14px}
+  .hd h2{margin:0;font-size:17px;letter-spacing:-.01em}
+  .hd .sm{font-family:var(--mono);font-size:11px;color:var(--dim);
+    word-break:break-all;max-width:640px;margin-top:2px}
+  .stats{display:flex;gap:20px;flex-wrap:wrap}
+  .stat b{display:block;font-size:18px;font-family:var(--mono);font-weight:600}
+  .stat span{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:7px;
+    padding:13px 15px;margin-bottom:15px}
+  .card h3{margin:0 0 3px;font-size:10.5px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--faint);font-weight:700}
+  .card .sub{font-size:11.5px;color:var(--dim);margin:0 0 11px}
+  .row{display:grid;grid-template-columns:286px 1fr;gap:15px;align-items:start}
+  @media (max-width:1150px){.row{grid-template-columns:1fr}}
+
+  #structbox svg{width:100%;height:auto;display:block}
+  .nostruct{color:var(--faint);font-size:11.5px;text-align:center;padding:26px 0}
+
+  .gwrap{overflow-x:auto;overflow-y:hidden;border:1px solid var(--line2);
+    border-radius:5px;background:#fcfcfb}
+  svg.graph{display:block}
+  svg.graph .edge{fill:none;stroke-linecap:round;pointer-events:none}
+  svg.graph .nodeg{cursor:pointer}
+  svg.graph .nodeg circle{stroke:#fff;stroke-width:1.1}
+  svg.graph .lanelbl{font:600 9.5px var(--mono);fill:var(--faint);letter-spacing:.06em}
+  svg.graph .lane{stroke:var(--line2);stroke-width:1}
+  svg.graph .tok{font:11px var(--mono);fill:var(--dim);text-anchor:middle}
+  svg.graph .tok.hot{fill:var(--ink);font-weight:700}
+  svg.graph .outnode{fill:var(--sel)}
+  svg.graph .outlbl{font:600 10px ui-sans-serif;fill:#fff;text-anchor:middle}
+  svg.graph .dim{opacity:.12}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center;
+    font-size:11px;color:var(--dim);margin-top:9px}
+  .sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;
+    vertical-align:-1px}
+
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;font-weight:700;color:var(--faint);font-size:9.5px;
+    letter-spacing:.06em;text-transform:uppercase;padding:0 6px 5px;
+    border-bottom:1px solid var(--line)}
+  th.r,td.r{text-align:right}
+  td{padding:4px 6px;border-bottom:1px solid var(--line2)}
+  tr.off td{opacity:.4}
+  tr.hl td{background:#eef2f7}
+  .mono{font-family:var(--mono)}
+  .bar{position:relative;height:14px;background:var(--line2);border-radius:2px;min-width:80px}
+  .bar i{position:absolute;top:0;bottom:0;display:block;border-radius:2px}
+  .bar .mid{position:absolute;top:-1px;bottom:-1px;width:1px;background:#cfccc7}
+  .grp{color:var(--dim)}
+  .nolabel{color:var(--faint);font-style:italic}
+  .pos{color:var(--pos)} .neg{color:var(--neg)}
+  .note{font-size:11.5px;color:var(--dim);margin:10px 0 0;line-height:1.6}
+  .note code{font-family:var(--mono);font-size:10.5px;background:var(--sub);
+    padding:1px 4px;border-radius:3px}
+  .warn{border-left:2px solid var(--neg);padding-left:9px}
+  .loading{padding:40px;color:var(--dim)}
+  #tip{position:fixed;pointer-events:none;background:#1a1a19;color:#fff;
+    padding:6px 9px;border-radius:5px;font-size:11px;line-height:1.45;
+    opacity:0;transition:opacity .08s;z-index:50;max-width:260px}
+  #tip b{font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <div class="brand">
+      <h1>Circuit explorer</h1>
+      <p id="brandsub">loading&hellip;</p>
+    </div>
+    <div class="controls">
+      <div><label class="lbl" for="run">Run</label><select id="run"></select></div>
+      <div><label class="lbl" for="seed">Seed</label><select id="seed"></select></div>
+      <div><label class="lbl" for="sort">Order</label><select id="sort">
+        <option value="y-desc">potency, high first</option>
+        <option value="y-asc">potency, low first</option>
+        <option value="err-desc">worst predicted first</option>
+        <option value="name">name</option>
+      </select></div>
+      <div><label class="lbl" for="q">Search</label>
+        <input id="q" type="search" placeholder="name or SMILES" autocomplete="off"></div>
+    </div>
+    <div class="list" id="list"></div>
+  </aside>
+  <main><div id="body" class="loading">Loading circuit data&hellip;</div></main>
+</div>
+<div id="tip"></div>
+
+<script>
+"use strict";
+const RUNS = [
+  {id:"aux_x10", label:"aux x10 (3840 latents/layer)"},
+  {id:"aux_x4",  label:"aux x4 (1536 latents/layer)"}
+];
+const cache = {};
+let D = null, BIN = null, SEED = null, SEL = 0, FILTERED = [], HOVER = null;
+
+const $ = s => document.querySelector(s);
+const fmt = (v,n=3) => (v===null||v===undefined||Number.isNaN(v)) ? "–" : (+v).toFixed(n);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ===================== binary accessors ===================== */
+function view(buf, spec) {
+  if (!spec) return null;
+  const T = {i4:Int32Array, u2:Uint16Array, f4:Float32Array}[spec.type];
+  return new T(buf, spec.offset, spec.count);
+}
+function tokensOf(i) {
+  if (!BIN) return [];
+  const a = BIN.tok_off[i], b = BIN.tok_off[i+1], out = [];
+  for (let k = a; k < b; k++) out.push(D.vocab ? D.vocab[BIN.tok_ids[k]] : "?");
+  return out;
+}
+/** Sparse per-token activations for molecule i: [{t, u, v}] */
+function tokenActs(i) {
+  if (!BIN) return [];
+  const a = BIN.act_off[i], b = BIN.act_off[i+1], out = [];
+  for (let k = a; k < b; k++) out.push({t: BIN.act_tok[k], u: BIN.act_u[k], v: BIN.act_val[k]});
+  return out;
+}
+
+/* ===================== the probe, decomposed ===================== */
+/* Mean pooling is linear, so each latent's contribution splits exactly into a
+   per-token share plus one constant:
+       contribution_j = sum_t [coef_j * a_jt / (T * scale_j)]  -  coef_j*mean_j/scale_j   */
+function contributions(i) {
+  const s = D.seeds[SEED], a = D.acts[i];
+  return s.nodes.map(nd => {
+    const act = a[nd.u], z = (act - nd.mean) / (nd.scale || 1e-12);
+    return {nd, act, z, c: nd.coef * z};
+  });
+}
+function predict(i) {
+  return D.seeds[SEED].intercept + contributions(i).reduce((t,x) => t + x.c, 0);
+}
+
+/* ===================== sidebar ===================== */
+function buildList() {
+  const q = $("#q").value.trim().toLowerCase(), sort = $("#sort").value;
+  const split = D.seeds[SEED].split;
+  let idx = D.molecules.map((m,i) => i);
+  if (q) idx = idx.filter(i => {
+    const m = D.molecules[i];
+    return (m.n && m.n.toLowerCase().includes(q)) || m.s.toLowerCase().includes(q);
+  });
+  if (sort === "y-desc") idx.sort((a,b) => D.molecules[b].y - D.molecules[a].y);
+  else if (sort === "y-asc") idx.sort((a,b) => D.molecules[a].y - D.molecules[b].y);
+  else if (sort === "name") idx.sort((a,b) =>
+      (D.molecules[a].n||D.molecules[a].s).localeCompare(D.molecules[b].n||D.molecules[b].s));
+  else if (sort === "err-desc") {
+    const e = {}; idx.forEach(i => e[i] = Math.abs(predict(i) - D.molecules[i].y));
+    idx.sort((a,b) => e[b] - e[a]);
+  }
+  FILTERED = idx;
+  const SHOW = 400;
+  const parts = idx.slice(0,SHOW).map(i => {
+    const m = D.molecules[i], sp = split[i];
+    const tag = sp===2 ? '<span class="tag te">test</span>'
+              : sp===1 ? '<span class="tag">select</span>' : '';
+    return `<div class="mol${i===SEL?' sel':''}" data-i="${i}" title="${esc(m.s)}">
+      <span class="nm">${esc(m.n||m.s)}</span>
+      <span class="vy">${m.y.toFixed(2)}${tag}</span></div>`;
+  });
+  if (idx.length > SHOW) parts.push(`<div class="mol" style="cursor:default">
+    <span class="nm" style="color:var(--faint)">${idx.length-SHOW} more — narrow the search</span></div>`);
+  if (!idx.length) parts.push('<div class="mol" style="cursor:default"><span class="nm" style="color:var(--faint)">no match</span></div>');
+  $("#list").innerHTML = parts.join("");
+  $("#list").querySelectorAll(".mol[data-i]").forEach(el =>
+    el.onclick = () => { SEL = +el.dataset.i; buildList(); render(); });
+}
+
+/* ===================== structure ===================== */
+let smi = null;
+function drawStructure(smiles) {
+  const host = $("#structbox"); if (!host) return;
+  const fail = m => host.innerHTML = `<div class="nostruct">${esc(m)}</div>`;
+  if (typeof SmiDrawer === "undefined") return fail("structure renderer unavailable");
+  host.innerHTML = '<svg id="structsvg" width="520" height="400" viewBox="0 0 520 400"></svg>';
+  try {
+    if (!smi) smi = new SmiDrawer({width:520, height:400, padding:22,
+      bondThickness:1.1, terminalCarbons:true, compactDrawing:false});
+    smi.draw(smiles, "#structsvg", "light");
+  } catch (e) { fail("could not draw this structure"); }
+}
+
+/* ===================== attribution graph ===================== */
+function buildGraph(i) {
+  const s = D.seeds[SEED];
+  const inCircuit = new Map(s.nodes.map(n => [n.u, n]));
+  const toks = tokensOf(i);
+  const T = Math.max(1, toks.length);
+  const acts = tokenActs(i).filter(e => inCircuit.has(e.u));
+
+  // exact per-token share of each latent's contribution
+  const nodes = acts.map(e => {
+    const nd = inCircuit.get(e.u);
+    return {...e, nd, w: nd.coef * e.v / (T * (nd.scale || 1e-12))};
+  });
+  if (!nodes.length) return {empty:true, toks};
+
+  const maxW = Math.max(...nodes.map(n => Math.abs(n.w)), 1e-12);
+  const COL = Math.max(17, Math.min(26, Math.floor(1180 / T)));
+  const PADL = 54, PADR = 16, TOP = 30, LANE = 74, BOT = 30;
+  const W = PADL + T*COL + PADR, H = TOP + D.n_layers*LANE + BOT + 26;
+  const x = t => PADL + t*COL + COL/2;
+  const yLayer = l => TOP + (D.n_layers - 1 - l)*LANE + LANE/2;
+  const outX = PADL + T*COL/2, outY = 13;
+
+  const parts = [];
+  for (let l = 0; l < D.n_layers; l++) {
+    const yy = yLayer(l);
+    parts.push(`<line class="lane" x1="${PADL-6}" y1="${yy}" x2="${W-PADR}" y2="${yy}"/>`);
+    parts.push(`<text class="lanelbl" x="4" y="${yy+3}">L${l}</text>`);
+  }
+
+  // node -> output edges, thickest last so they sit on top
+  const byMag = nodes.slice().sort((a,b) => Math.abs(a.w) - Math.abs(b.w));
+  for (const n of byMag) {
+    const sx = x(n.t), sy = yLayer(n.nd.layer);
+    const t = Math.abs(n.w)/maxW;
+    const sw = 0.35 + 2.6*Math.sqrt(t);
+    const col = n.w >= 0 ? "var(--posl)" : "var(--negl)";
+    const my = (sy + outY)/2;
+    parts.push(`<path class="edge e-${n.u}-${n.t}" d="M${sx},${sy} C${sx},${my} ${outX},${my} ${outX},${outY+9}"
+      stroke="${col}" stroke-width="${sw.toFixed(2)}" opacity="${(0.1+0.55*t).toFixed(2)}"/>`);
+  }
+
+  // latent -> latent edges at the same token position (direct residual path)
+  const pos = new Map(nodes.map(n => [n.u+":"+n.t, n]));
+  let nLatEdge = 0;
+  for (const [si, ti, w] of (D.edges || [])) {
+    if (!inCircuit.has(si) || !inCircuit.has(ti)) continue;
+    for (let t = 0; t < T; t++) {
+      const a = pos.get(si+":"+t), b = pos.get(ti+":"+t);
+      if (!a || !b) continue;
+      const eff = w * a.v;
+      const sw = Math.min(3, 0.3 + Math.abs(eff)*0.5);
+      parts.push(`<path class="edge e-${si}-${t} e-${ti}-${t}"
+        d="M${x(t)},${yLayer(a.nd.layer)} L${x(t)},${yLayer(b.nd.layer)}"
+        stroke="${eff>=0?'var(--pos)':'var(--neg)'}" stroke-width="${sw.toFixed(2)}"
+        opacity=".5" stroke-dasharray="2 2"/>`);
+      nLatEdge++;
+    }
+  }
+
+  for (const n of nodes) {
+    const t = Math.abs(n.w)/maxW;
+    const r = 2.1 + 5.4*Math.sqrt(t);
+    const col = n.w >= 0 ? "var(--pos)" : "var(--neg)";
+    const g = n.nd.group || "unlabelled";
+    parts.push(`<g class="nodeg n-${n.u}-${n.t}" data-u="${n.u}" data-t="${n.t}"
+        data-tip="L${n.nd.layer} #${n.nd.latent} · ${esc(g)}&#10;token &quot;${esc(toks[n.t]||"?")}&quot; (pos ${n.t})&#10;activation ${n.v.toFixed(3)} · weight ${n.w>=0?"+":""}${n.w.toFixed(4)}">
+      <circle cx="${x(n.t)}" cy="${yLayer(n.nd.layer)}" r="${r.toFixed(2)}" fill="${col}"/></g>`);
+  }
+
+  const ow = 112, oh = 18;
+  parts.push(`<rect class="outnode" x="${outX-ow/2}" y="${outY-oh/2+9}" width="${ow}" height="${oh}" rx="4"/>`);
+  parts.push(`<text class="outlbl" x="${outX}" y="${outY+12}">predicted ${esc(D.target)}</text>`);
+
+  // A token is "hot" when at least one circuit latent fires on it.
+  const hotTok = new Set(nodes.map(n => n.t));
+  const yTok = TOP + D.n_layers*LANE + 14;
+  toks.forEach((tk, t) => {
+    parts.push(`<text class="tok${hotTok.has(t)?" hot":""}" x="${x(t)}" y="${yTok}">${esc(tk)}</text>`);
+  });
+
+  return {svg:`<svg class="graph" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${parts.join("")}</svg>`,
+          nNodes:nodes.length, nLatEdge, T, toks};
+}
+
+/* ===================== render ===================== */
+function render() {
+  const m = D.molecules[SEL], s = D.seeds[SEED];
+  const terms = contributions(SEL), yhat = predict(SEL), err = yhat - m.y;
+  const split = ["train","select","test"][s.split[SEL]];
+  const maxAbs = Math.max(1e-9, ...terms.map(t => Math.abs(t.c)));
+  const firing = terms.filter(t => t.act > 0).length;
+  const G = buildGraph(SEL);
+
+  const rows = terms.slice().sort((a,b) => Math.abs(b.c)-Math.abs(a.c)).map(t => {
+    const nd = t.nd, w = Math.abs(t.c)/maxAbs*50, col = t.c>=0?"var(--pos)":"var(--neg)";
+    const left = t.c>=0 ? 50 : 50-w;
+    const grp = nd.group
+      ? `<span class="grp">${esc(nd.group)}</span> <span style="color:var(--faint)">${fmt(nd.enrichment,1)}×</span>`
+      : '<span class="nolabel">no label</span>';
+    return `<tr class="${t.act>0?'':'off'}" data-u="${nd.u}">
+      <td class="mono">L${nd.layer} #${nd.latent}</td><td>${grp}</td>
+      <td class="r mono">${fmt(t.act,3)}</td>
+      <td class="r mono ${t.c>=0?'pos':'neg'}">${t.c>=0?'+':''}${fmt(t.c,3)}</td>
+      <td><div class="bar"><span class="mid" style="left:50%"></span>
+        <i style="left:${left}%;width:${w}%;background:${col}"></i></div></td>
+      <td class="r mono" style="color:var(--faint)">${fmt(nd.fires_frac*100,0)}%</td></tr>`;
+  }).join("");
+
+  const warn = s.verification.trustworthy ? "" :
+    `<p class="note warn"><b>This seed failed propagated verification</b>
+     (Spearman ${fmt(s.verification.propagated_spearman,3)}). Zeroing a high-attribution
+     latent inside the replacement model does not reliably move the prediction more than
+     zeroing a low-attribution one, so read these weights as the probe's arithmetic, not
+     as measured causal effect.</p>`;
+
+  $("#body").className = "";
+  $("#body").innerHTML = `
+    <div class="hd">
+      <div><h2>${esc(m.n || "(unnamed)")}</h2><div class="sm">${esc(m.s)}</div></div>
+      <div class="stats">
+        <div class="stat"><b>${m.y.toFixed(2)}</b><span>actual ${esc(D.target)}</span></div>
+        <div class="stat"><b>${yhat.toFixed(2)}</b><span>circuit predicts</span></div>
+        <div class="stat"><b class="${Math.abs(err)>1?'neg':''}">${err>=0?'+':''}${err.toFixed(2)}</b><span>error</span></div>
+        <div class="stat"><b>${firing}/${terms.length}</b><span>latents firing</span></div>
+        <div class="stat"><b>${split}</b><span>split</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Attribution graph</h3>
+      <p class="sub">Each node is one circuit latent firing at one token of the SMILES.
+        Node area and edge weight are that token's exact share of the prediction.
+        ${G.empty ? "" : `${G.nNodes} active nodes over ${G.T} tokens${
+          G.nLatEdge ? `, ${G.nLatEdge} latent&rarr;latent edges` : ", no latent&rarr;latent edges"}.`}</p>
+      ${G.empty ? '<div class="nostruct">no circuit latent fires on any token of this molecule</div>'
+                : `<div class="gwrap">${G.svg}</div>`}
+      <div class="legend">
+        <span><span class="sw" style="background:var(--pos)"></span>raises ${esc(D.target)}</span>
+        <span><span class="sw" style="background:var(--neg)"></span>lowers it</span>
+        <span>curved = latent &rarr; readout</span>
+        <span>dashed vertical = latent &rarr; latent, direct residual path</span>
+      </div>
+      <p class="note">Mean-pooling is linear, so a latent's contribution splits <em>exactly</em>
+        into per-token shares: <code>coef · a<sub>jt</sub> / (T · scale)</code>, plus one
+        constant per latent. Nothing here is approximated — these weights sum to the
+        prediction. The dashed edges are the one approximation:
+        <code>W_dec · W_enc</code> between layers, weights only, so they ignore attention
+        moving information between token positions and ignore LayerNorm. They are drawn
+        only within a single token column for that reason.</p>
+      ${warn}
+    </div>
+
+    <div class="row">
+      <div class="card">
+        <h3>Structure</h3>
+        <div id="structbox"></div>
+        <table style="margin-top:10px"><tbody>
+          <tr><td>latents</td><td class="r mono">${terms.length}</td></tr>
+          <tr><td>per layer</td><td class="r mono">[${s.per_layer.join(", ")}]</td></tr>
+          <tr><td>test ${esc(D.metric)}</td><td class="r mono">${fmt(s.scores.circuit_test)}</td></tr>
+          <tr><td>full probe</td><td class="r mono">${fmt(s.scores.full_test)}</td></tr>
+          <tr><td style="border:none">intercept</td><td class="r mono" style="border:none">${fmt(s.intercept,3)}</td></tr>
+        </tbody></table>
+      </div>
+      <div class="card">
+        <h3>Per-latent contribution</h3>
+        <p class="sub">Summed over tokens. Hover a row to highlight it in the graph.</p>
+        <table><thead><tr><th>latent</th><th>label</th><th class="r">pooled act</th>
+          <th class="r">contribution</th><th style="width:110px"></th><th class="r">fires on</th>
+        </tr></thead><tbody id="ctab">${rows}</tbody></table>
+        <p class="note">A greyed row is a latent that fires nowhere on this molecule. It still
+          contributes: a zero activation sits below the corpus mean, and the standardiser
+          turns that into a negative <em>z</em>.</p>
+      </div>
+    </div>`;
+  drawStructure(m.s);
+  wireGraph();
+}
+
+function wireGraph() {
+  const tip = $("#tip");
+  const svg = document.querySelector("svg.graph");
+  if (svg) svg.querySelectorAll(".nodeg").forEach(g => {
+    g.addEventListener("mouseenter", e => {
+      tip.innerHTML = g.dataset.tip.replace(/\n/g, "<br>");
+      tip.style.opacity = 1;
+      highlight(+g.dataset.u);
+    });
+    g.addEventListener("mousemove", e => {
+      tip.style.left = Math.min(window.innerWidth-270, e.clientX+13) + "px";
+      tip.style.top = (e.clientY+13) + "px";
+    });
+    g.addEventListener("mouseleave", () => { tip.style.opacity = 0; highlight(null); });
+  });
+  const tab = $("#ctab");
+  if (tab) tab.querySelectorAll("tr[data-u]").forEach(tr => {
+    tr.addEventListener("mouseenter", () => highlight(+tr.dataset.u));
+    tr.addEventListener("mouseleave", () => highlight(null));
+  });
+}
+function highlight(u) {
+  const svg = document.querySelector("svg.graph");
+  if (svg) {
+    svg.querySelectorAll(".edge,.nodeg").forEach(el => {
+      if (u === null) { el.classList.remove("dim"); return; }
+      const keep = el.classList.contains("nodeg")
+        ? +el.dataset.u === u
+        : [...el.classList].some(c => c.startsWith("e-" + u + "-"));
+      el.classList.toggle("dim", !keep);
+    });
+  }
+  document.querySelectorAll("#ctab tr[data-u]").forEach(tr =>
+    tr.classList.toggle("hl", u !== null && +tr.dataset.u === u));
+}
+
+/* ===================== loading ===================== */
+async function loadRun(id) {
+  if (!cache[id]) {
+    $("#body").className = "loading";
+    $("#body").textContent = "Loading " + id + " …";
+    const r = await fetch(`data/${id}.json`);
+    if (!r.ok) throw new Error(`data/${id}.json → HTTP ${r.status}`);
+    const d = await r.json();
+    let bin = null;
+    if (d.binary) {
+      const rb = await fetch(`data/${id}.bin`);
+      if (rb.ok) {
+        const buf = await rb.arrayBuffer();
+        bin = {};
+        for (const k of Object.keys(d.binary)) bin[k] = view(buf, d.binary[k]);
+      }
+    }
+    cache[id] = {d, bin};
+  }
+  D = cache[id].d; BIN = cache[id].bin;
+  const seeds = Object.keys(D.seeds).sort((a,b) => +a - +b);
+  SEED = seeds[0];
+  $("#seed").innerHTML = seeds.map(s =>
+    `<option value="${s}">seed ${s} — ${D.seeds[s].nodes.length} latents</option>`).join("");
+  $("#brandsub").textContent =
+    `${D.molecules.length} molecules · ${D.n_seeds} seeds · ${D.latents.length} distinct latents`;
+  SEL = 0; buildList(); render();
+}
+function init() {
+  $("#run").innerHTML = RUNS.map(r => `<option value="${r.id}">${r.label}</option>`).join("");
+  $("#run").onchange = e => loadRun(e.target.value).catch(showErr);
+  $("#seed").onchange = e => { SEED = e.target.value; buildList(); render(); };
+  $("#sort").onchange = buildList;
+  $("#q").oninput = buildList;
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+    const p = FILTERED.indexOf(SEL);
+    if (e.key === "ArrowDown" && p < FILTERED.length-1) { SEL = FILTERED[p+1]; buildList(); render(); e.preventDefault(); }
+    if (e.key === "ArrowUp" && p > 0) { SEL = FILTERED[p-1]; buildList(); render(); e.preventDefault(); }
+  });
+  loadRun(RUNS[0].id).catch(showErr);
+}
+function showErr(e) {
+  $("#body").className = "";
+  $("#body").innerHTML = `<div class="card"><h3>Could not load data</h3>
+    <p class="note">${esc(e.message)}</p>
+    <p class="note">Regenerate with <code>python scripts/export_circuit_viz.py
+      --runs out/pxr_aux_x10_seed{0..4} --name aux_x10</code>, then serve this folder
+      (<code>python -m http.server</code>) — a <code>file://</code> URL blocks the fetch.</p></div>`;
+}
+init();
+</script>
+</body>
+</html>
