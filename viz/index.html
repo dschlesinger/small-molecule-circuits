@@ -75,6 +75,9 @@
   svg.graph .lane{stroke:var(--line2);stroke-width:1}
   svg.graph .tok{font:11px var(--mono);fill:var(--dim);text-anchor:middle}
   svg.graph .tok.hot{fill:var(--ink);font-weight:700}
+  svg.graph .tok.cur{fill:var(--pos);font-weight:700}
+  svg.graph .tokg{cursor:crosshair}
+  #structsvg{overflow:visible}
   svg.graph .outnode{fill:var(--sel)}
   svg.graph .outlbl{font:600 10px ui-sans-serif;fill:#fff;text-anchor:middle}
   svg.graph .dim{opacity:.12}
@@ -218,17 +221,59 @@ function buildList() {
 }
 
 /* ===================== structure ===================== */
-let smi = null;
-function drawStructure(smiles) {
+/* This tokenizer is character-level: "Cl" becomes a single "C" token, "Br" a
+   single "B", and bracket atoms like [C@H] collapse to their element. Wrong
+   chemistry (see the note in the page), but *positionally* one atom still
+   yields one atom-token, so the n-th atom token is RDKit atom n. That holds
+   for 4138 of the 4139 PXR molecules; the exception is auranofin, whose [Au]
+   disappears entirely. ATOM_POS is left empty when the counts disagree, which
+   disables highlighting rather than pointing at the wrong atom. */
+const ATOM_RE = /^(\[[^\]]*\]|Br|Cl|[BCNOPSFIbcnops])$/;
+function atomIndexPerToken(toks) {
+  let n = 0;
+  return toks.map(t => ATOM_RE.test(t) ? n++ : -1);
+}
+let smi = null, ATOM_POS = [], ATOM_OF_TOKEN = [];
+
+function drawStructure(smiles, toks) {
   const host = $("#structbox"); if (!host) return;
+  ATOM_POS = []; ATOM_OF_TOKEN = atomIndexPerToken(toks || []);
   const fail = m => host.innerHTML = `<div class="nostruct">${esc(m)}</div>`;
   if (typeof SmiDrawer === "undefined") return fail("structure renderer unavailable");
-  host.innerHTML = '<svg id="structsvg" width="520" height="400" viewBox="0 0 520 400"></svg>';
+  host.innerHTML = '<svg id="structsvg" width="520" height="400"></svg>';
   try {
     if (!smi) smi = new SmiDrawer({width:520, height:400, padding:22,
       bondThickness:1.1, terminalCarbons:true, compactDrawing:false});
     smi.draw(smiles, "#structsvg", "light");
+    const verts = smi.drawer?.preprocessor?.graph?.vertices || [];
+    const nAtomTok = ATOM_OF_TOKEN.filter(a => a >= 0).length;
+    if (verts.length && verts.length === nAtomTok) {
+      ATOM_POS = verts.map(v => ({x: v.position.x, y: v.position.y,
+                                  el: v.value && v.value.element}));
+    }
+    const svg = $("#structsvg");
+    if (svg && ATOM_POS.length) {
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.id = "atomhl";
+      svg.appendChild(g);
+    }
   } catch (e) { fail("could not draw this structure"); }
+}
+
+/** Ring the atom a token sits on, in the 2D depiction. */
+function highlightAtom(tokenPos, sign) {
+  const g = $("#atomhl");
+  if (!g) return;
+  g.innerHTML = "";
+  if (tokenPos === null || !ATOM_POS.length) return;
+  const ai = ATOM_OF_TOKEN[tokenPos];
+  if (ai === undefined || ai < 0 || ai >= ATOM_POS.length) return;
+  const p = ATOM_POS[ai];
+  const col = sign === undefined ? "var(--pos)" : (sign >= 0 ? "var(--pos)" : "var(--neg)");
+  g.innerHTML =
+    `<circle cx="${p.x}" cy="${p.y}" r="13" fill="${col}" opacity=".16"/>` +
+    `<circle cx="${p.x}" cy="${p.y}" r="9.5" fill="none" stroke="${col}"
+       stroke-width="1.8" opacity=".95"/>`;
 }
 
 /* ===================== attribution graph ===================== */
@@ -296,7 +341,7 @@ function buildGraph(i) {
     const r = 2.1 + 5.4*Math.sqrt(t);
     const col = n.w >= 0 ? "var(--pos)" : "var(--neg)";
     const g = n.nd.group || "unlabelled";
-    parts.push(`<g class="nodeg n-${n.u}-${n.t}" data-u="${n.u}" data-t="${n.t}"
+    parts.push(`<g class="nodeg n-${n.u}-${n.t}" data-u="${n.u}" data-t="${n.t}" data-w="${n.w}"
         data-tip="L${n.nd.layer} #${n.nd.latent} · ${esc(g)}&#10;token &quot;${esc(toks[n.t]||"?")}&quot; (pos ${n.t})&#10;activation ${n.v.toFixed(3)} · weight ${n.w>=0?"+":""}${n.w.toFixed(4)}">
       <circle cx="${x(n.t)}" cy="${yLayer(n.nd.layer)}" r="${r.toFixed(2)}" fill="${col}"/></g>`);
   }
@@ -305,11 +350,19 @@ function buildGraph(i) {
   parts.push(`<rect class="outnode" x="${outX-ow/2}" y="${outY-oh/2+9}" width="${ow}" height="${oh}" rx="4"/>`);
   parts.push(`<text class="outlbl" x="${outX}" y="${outY+12}">predicted ${esc(D.target)}</text>`);
 
-  // A token is "hot" when at least one circuit latent fires on it.
+  // A token is "hot" when at least one circuit latent fires on it. Each label
+  // gets a transparent hit box so hovering anywhere in the column works.
   const hotTok = new Set(nodes.map(n => n.t));
+  const byTok = new Map();
+  for (const n of nodes) byTok.set(n.t, (byTok.get(n.t) || 0) + n.w);
   const yTok = TOP + D.n_layers*LANE + 14;
   toks.forEach((tk, t) => {
-    parts.push(`<text class="tok${hotTok.has(t)?" hot":""}" x="${x(t)}" y="${yTok}">${esc(tk)}</text>`);
+    parts.push(`<g class="tokg" data-t="${t}"
+        data-tip="token &quot;${esc(tk)}&quot; at position ${t}&#10;${
+          byTok.has(t) ? `${nodes.filter(n=>n.t===t).length} latent(s) firing · net ${
+            byTok.get(t)>=0?"+":""}${byTok.get(t).toFixed(4)}` : "no circuit latent fires here"}">
+      <rect x="${x(t)-COL/2}" y="${TOP}" width="${COL}" height="${D.n_layers*LANE+24}" fill="transparent"/>
+      <text class="tok${hotTok.has(t)?" hot":""}" x="${x(t)}" y="${yTok}">${esc(tk)}</text></g>`);
   });
 
   return {svg:`<svg class="graph" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${parts.join("")}</svg>`,
@@ -407,29 +460,61 @@ function render() {
           turns that into a negative <em>z</em>.</p>
       </div>
     </div>`;
-  drawStructure(m.s);
+  drawStructure(m.s, G.toks || tokensOf(SEL));
   wireGraph();
 }
 
 function wireGraph() {
   const tip = $("#tip");
   const svg = document.querySelector("svg.graph");
-  if (svg) svg.querySelectorAll(".nodeg").forEach(g => {
-    g.addEventListener("mouseenter", e => {
-      tip.innerHTML = g.dataset.tip.replace(/\n/g, "<br>");
+  const move = e => {
+    tip.style.left = Math.min(window.innerWidth-270, e.clientX+13) + "px";
+    tip.style.top = (e.clientY+13) + "px";
+  };
+  const show = (el, fn) => {
+    el.addEventListener("mouseenter", () => {
+      tip.innerHTML = el.dataset.tip.replace(/\n/g, "<br>");
       tip.style.opacity = 1;
+      fn();
+    });
+    el.addEventListener("mousemove", move);
+    el.addEventListener("mouseleave", () => {
+      tip.style.opacity = 0; highlight(null); highlightAtom(null); markToken(null);
+    });
+  };
+  if (svg) {
+    // Token columns first, so a node's own handler wins where they overlap.
+    svg.querySelectorAll(".tokg").forEach(g => show(g, () => {
+      const t = +g.dataset.t;
+      highlightAtom(t); markToken(t); highlightByToken(t);
+    }));
+    svg.querySelectorAll(".nodeg").forEach(g => show(g, () => {
+      const t = +g.dataset.t;
       highlight(+g.dataset.u);
-    });
-    g.addEventListener("mousemove", e => {
-      tip.style.left = Math.min(window.innerWidth-270, e.clientX+13) + "px";
-      tip.style.top = (e.clientY+13) + "px";
-    });
-    g.addEventListener("mouseleave", () => { tip.style.opacity = 0; highlight(null); });
-  });
+      highlightAtom(t, +g.dataset.w); markToken(t);
+    }));
+  }
   const tab = $("#ctab");
   if (tab) tab.querySelectorAll("tr[data-u]").forEach(tr => {
     tr.addEventListener("mouseenter", () => highlight(+tr.dataset.u));
     tr.addEventListener("mouseleave", () => highlight(null));
+  });
+}
+function markToken(t) {
+  const svg = document.querySelector("svg.graph");
+  if (!svg) return;
+  svg.querySelectorAll(".tokg text").forEach(el =>
+    el.classList.toggle("cur", t !== null && +el.parentNode.dataset.t === t));
+}
+/** Dim everything except the nodes and edges sitting on one token column. */
+function highlightByToken(t) {
+  const svg = document.querySelector("svg.graph");
+  if (!svg) return;
+  svg.querySelectorAll(".edge,.nodeg").forEach(el => {
+    const keep = el.classList.contains("nodeg")
+      ? +el.dataset.t === t
+      : [...el.classList].some(c => c.endsWith("-" + t));
+    el.classList.toggle("dim", !keep);
   });
 }
 function highlight(u) {
