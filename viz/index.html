@@ -81,9 +81,10 @@
   .kind{display:inline-block;margin-left:7px;padding:1px 6px;border-radius:9px;
     font:600 9.5px var(--mono);text-transform:uppercase;letter-spacing:.04em;
     background:#eceff3;color:#5a6472;vertical-align:1px}
-  .k-size-proxy{background:#fae2e2;color:#9c3030}
-  .k-density{background:#f6ecd8;color:#8a6414}
-  .k-unclear{background:#eceff3;color:#8c95a3}
+  .k-positional{background:#fae2e2;color:#9c3030}
+  .k-context{background:#dcefe2;color:#1d6b3e}
+  .k-structural{background:#e2e8f6;color:#2f4d8f}
+  .f1{font:600 9.5px var(--mono);color:var(--faint);margin-left:6px}
   #ctab td:nth-child(2){max-width:430px;line-height:1.45}
   .rdk{display:block;font:400 10px var(--mono);color:var(--faint);margin-top:2px}
   .seeds{display:block;font:400 9.5px var(--mono);color:var(--faint);margin-top:1px}
@@ -409,7 +410,7 @@ function render() {
     const nd = t.nd, w = Math.abs(t.c)/maxAbs*50, col = t.c>=0?"var(--pos)":"var(--neg)";
     const left = t.c>=0 ? 50 : 50-w;
     const grp = nd.mlabel
-      ? `<span class="grp">${esc(nd.mlabel)}</span><span class="kind k-${esc(nd.mkind||'')}">${esc(nd.mkind||'')}</span>`
+      ? `<span class="grp">${esc(nd.mlabel)}</span><span class="kind k-${esc(nd.mkind||'')}">${esc(nd.mkind||'')}</span>${nd.mf1!==undefined?`<span class="f1">test F1 ${nd.mf1.toFixed(2)}</span>`:''}`
         + (nd.group ? `<span class="rdk">rdkit said: ${esc(nd.group)}</span>` : '')
       : (nd.group
           ? `<span class="rdk">rdkit: ${esc(nd.group)} ${fmt(nd.enrichment,1)}×</span>`
