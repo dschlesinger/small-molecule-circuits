@@ -170,11 +170,22 @@ fraction, learning rate, gradient norm, tokens seen, seconds per step.
 
 ---
 
-## Circuit discovery: PXR activation
+## Circuit discovery
 
 `scripts/find_circuits.py` asks the question the transcoder exists to answer:
 *which latents does a chemical endpoint actually depend on?* The worked example
-is the [OpenADMET PXR challenge](https://huggingface.co/datasets/openadmet/pxr-challenge-train-test).
+is the [OpenADMET PXR challenge](https://huggingface.co/datasets/openadmet/pxr-challenge-train-test);
+[Tox21](#tox21-12-binary-assays) is wired in as a second, multi-endpoint target.
+
+Pick a target with `--dataset`, which fills in defaults for `--csv`,
+`--smiles-column`, `--target-column` and `--objective`. Any flag passed
+explicitly wins over the preset.
+
+| `--dataset` | target | objective | metric | n |
+|---|---|---|---|---:|
+| `pxr` | `pEC50` | regression | Spearman | 4,139 |
+| `tox21` | one of 12 assays | classification | ROC AUC | 5,810–7,265 per assay |
+| `tox21-complete` | one of 12 assays | classification | ROC AUC | 3,079, shared across all 12 |
 
 **The endpoint is PXR *activation* (agonism), not binding.** The target column
 `pEC50` is an EC50 read off a dose–response curve, so a high value means the
@@ -184,7 +195,7 @@ that from drifting.
 
 ```bash
 python scripts/download_smiles.py --dataset pxr       # -> data/pxr/*.csv, copied verbatim
-python scripts/find_circuits.py --ckpt clt_chemberta/ckpt_35000.pt
+python scripts/find_circuits.py --dataset pxr --ckpt clt_chemberta/ckpt_35000.pt
 ```
 
 The pipeline:
@@ -208,6 +219,55 @@ The pipeline:
    latent's top-activating molecules.
 
 Results land in `out/pxr_circuits/circuit.json` and `report.md`.
+
+### Tox21: 12 binary assays
+
+PXR is one continuous endpoint on 4,139 molecules — about as many molecules as
+there are live layer-0 latents, so the full-latent probe is barely determined.
+Tox21 adds twelve endpoints measured on one molecule set, which is what the
+question *"is this circuit specific to the endpoint, or is it the same latents
+every time?"* actually requires.
+
+```bash
+python scripts/download_tox21.py --out data/tox21
+python scripts/find_circuits.py --dataset tox21 --target-column SR-MMP \
+    --ckpt clt_aux_x10/ckpt_150000.pt --out out/tox21_srmmp
+```
+
+The download script prints and stores the coverage numbers, because two of them
+change how the results should be read:
+
+- **The matrix is 82.9 % dense**, not full: 77,946 measurements in 7,831 × 12
+  cells. Each assay is missing 7–26 % of molecules, and only **3,079 molecules
+  (39.3 %) have all twelve**. Single-assay runs just drop the blanks, so each
+  assay sees a different molecule set — fine on its own, useless for comparing
+  circuits across assays. `--dataset tox21-complete` uses the complete-case
+  subset instead, where all twelve share identical molecules.
+- **Actives run 2.9 %–16.2 %.** `NR-PPAR-gamma` has 186 positives. The probe is
+  class-balanced and scored by ROC AUC and average precision rather than
+  accuracy, but a circuit built on 186 molecules deserves far more suspicion
+  than a regression circuit of the same nominal size. The run warns if a split
+  holds fewer than 10 actives.
+
+`--objective classification` changes three things beyond the metric:
+
+1. **Probe**: class-balanced `LogisticRegression` instead of `RidgeCV`.
+2. **Attribution**: unchanged in form — the logistic probe is still linear in
+   the pooled latents — but it runs on the **logit**, not the probability. The
+   probability is a squashed version of the same ranking and its gradient
+   vanishes on confident examples.
+3. **Circuit-size threshold**, which is the one that silently goes wrong.
+   `--threshold 0.70` against a Spearman of 0.68 means `0.70 × 0.68 = 0.476`,
+   because 0 is chance. Against an AUC of 0.80 the same arithmetic gives 0.56 —
+   a circuit barely better than a coin flip, reported as "70 % of the full
+   probe". The target is a fraction of the **lift over chance** instead:
+
+   ```python
+   target = chance + fraction * (full_score - chance)   # chance = 0.5 for AUC
+   # full = 0.80, fraction = 0.70  ->  0.71, not 0.56
+   ```
+
+   `min_usable` moves from 0.10 Spearman to 0.55 AUC for the same reason.
 
 ### Attribution, and why LayerNorm matters
 
