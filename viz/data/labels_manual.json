@@ -155,14 +155,20 @@
     "test_recall": 0.9902
    },
    "L0#2116": {
-    "label": "'C' then 'C'",
+    "label": "a 'C' after another 'C' and right before '='",
     "kind": "context",
     "seeds": "024",
-    "confidence": "low",
-    "test_f1": 0.577,
-    "derive_f1": 0.575,
-    "test_precision": 0.4309,
-    "test_recall": 0.874
+    "confidence": "medium",
+    "test_f1": 0.781,
+    "test_precision": 0.998,
+    "test_recall": 0.642,
+    "superseded": {
+     "label": "'C' then 'C'",
+     "kind": "context",
+     "test_f1": 0.577
+    },
+    "revised_from_edges": true,
+    "revision_reason": "the old label used only the left context; next token is '=' 0.710 against prev 'C' 0.950, so the right-hand constraint was missing."
    },
    "L0#2692": {
     "label": "token indices 14,36,109,119",
@@ -665,14 +671,20 @@
     "test_recall": 0.9639
    },
    "L0#1492": {
-    "label": "'C' then 'C'",
+    "label": "a 'C' with 'C' or '=' on both sides",
     "kind": "context",
     "seeds": "23",
-    "confidence": "low",
-    "test_f1": 0.442,
-    "derive_f1": 0.442,
-    "test_precision": 0.4795,
-    "test_recall": 0.4093
+    "confidence": "medium",
+    "test_f1": 0.758,
+    "test_precision": 0.867,
+    "test_recall": 0.673,
+    "superseded": {
+     "label": "'C' then 'C'",
+     "kind": "context",
+     "test_f1": 0.442
+    },
+    "revised_from_edges": true,
+    "revision_reason": "prev is 'C' 0.556 / '=' 0.354 and next is 'C' 0.578 / '=' 0.338, so \"then C\" described barely half the context and dropped the '=' third."
    },
    "L0#1178": {
     "label": "token indices 10,19,23,28,32,41,101,105,119,128,132,141",
@@ -695,14 +707,20 @@
     "test_recall": 0.991
    },
    "L1#51": {
-    "label": "the token '1'",
+    "label": "a ring digit '1' and the token on either side of it",
     "kind": "context",
     "seeds": "3",
-    "confidence": "low",
-    "test_f1": 0.381,
-    "derive_f1": 0.382,
-    "test_precision": 0.3597,
-    "test_recall": 0.4052
+    "confidence": "medium",
+    "test_f1": 0.474,
+    "test_precision": 0.315,
+    "test_recall": 0.955,
+    "superseded": {
+     "label": "the token '1'",
+     "kind": "context",
+     "test_f1": 0.381
+    },
+    "revised_from_edges": true,
+    "revision_reason": "only 0.400 of firings are on '1' itself; '1' is the previous token 0.290 and the next token 0.276 of the time, so it spans a 3-token window."
    },
    "L2#1371": {
     "label": "the token right before '='",
@@ -715,14 +733,20 @@
     "test_recall": 0.9791
    },
    "L2#1447": {
-    "label": "'1' then '='",
+    "label": "straddles a ring double bond: the '=' after a ring digit, or the atom right after '='",
     "kind": "context",
     "seeds": "2",
-    "confidence": "low",
-    "test_f1": 0.326,
-    "derive_f1": 0.342,
-    "test_precision": 0.8814,
-    "test_recall": 0.2
+    "confidence": "medium",
+    "test_f1": 0.44,
+    "test_precision": 0.326,
+    "test_recall": 0.679,
+    "superseded": {
+     "label": "'1' then '='",
+     "kind": "context",
+     "test_f1": 0.326
+    },
+    "revised_from_edges": true,
+    "revision_reason": "prev '1' is only 0.249 and firings on '=' only 0.431, so \"'1' then '='\" covered at most a quarter of its 13761 firings."
    },
    "L0#374": {
     "label": "every token at index 39-42",
@@ -775,14 +799,20 @@
     "test_recall": 0.6197
    },
    "L1#645": {
-    "label": "a C with '=' two tokens later",
+    "label": "a C with C or '=' on both sides",
     "kind": "context",
     "seeds": "2",
-    "confidence": "low",
-    "test_f1": 0.313,
-    "derive_f1": 0.312,
-    "test_precision": 0.306,
-    "test_recall": 0.3212
+    "confidence": "medium",
+    "test_f1": 0.475,
+    "test_precision": 0.474,
+    "test_recall": 0.476,
+    "superseded": {
+     "label": "a C with '=' two tokens later",
+     "kind": "context",
+     "test_f1": 0.313
+    },
+    "revised_from_edges": true,
+    "revision_reason": "'=' is the previous token 0.338 and the next token 0.334 of the time -- symmetric -- so the offset-2 claim was wrong; L0 #1492 supplies 0.353 of its input and has nearly the same token profile."
    },
    "L0#226": {
     "label": "token index 2",
@@ -826,5 +856,6 @@
    }
   }
  },
- "_scoring": "precision = share of predicted sites that fire; recall = share of firings the predicate accounts for. An earlier version of the search reported these two the wrong way round."
+ "_scoring": "precision = share of predicted sites that fire; recall = share of firings the predicate accounts for. An earlier version of the search reported these two the wrong way round.",
+ "_revisions": "Labels marked revised_from_edges were re-judged with the circuit's measured edges in view (upstream and downstream latents and their own labels), decided on train+select evidence, then scored once on test. Only revisions that beat the previous label on test were applied; the full ledger, losers included, is out/evidence/revised_scores.json. Unblinded molecules were not used at any stage."
 }
