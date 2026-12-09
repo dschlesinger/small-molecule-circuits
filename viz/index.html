@@ -948,8 +948,14 @@ async function loadRun(id) {
   D = cache[id].d; BIN = cache[id].bin;
   const seeds = Object.keys(D.seeds).sort((a,b) => +a - +b);
   SEED = seeds[0];
-  $("#seed").innerHTML = seeds.map(s =>
-    `<option value="${s}">seed ${s} — ${D.seeds[s].nodes.length} latents</option>`).join("");
+  // Mark the seeds whose propagated-ablation check failed, so a circuit whose
+  // attributions do not survive perturbation is flagged before it is read.
+  $("#seed").innerHTML = seeds.map(s => {
+    const v = D.seeds[s].verification;
+    const bad = v && v.trustworthy === false;
+    return `<option value="${s}">seed ${s} — ${D.seeds[s].nodes.length} latents`
+         + `${bad ? "  ⚠ failed verification" : ""}</option>`;
+  }).join("");
   $("#brandsub").textContent =
     `${D.molecules.length} molecules · ${D.n_seeds} seeds · ${D.latents.length} distinct latents`;
   SEL = 0; paintSplitFilter(); buildList(); render();
