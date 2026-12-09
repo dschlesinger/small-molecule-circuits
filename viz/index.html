@@ -117,6 +117,9 @@
   tr.pin td{background:#e4ecf8;box-shadow:inset 2px 0 0 var(--accent)}
   tr.pin td:first-child{font-weight:600}
   .nodeg.pin circle{stroke:var(--ink);stroke-width:2.2}
+  .tokg.pin text{fill:var(--accent);font-weight:700}
+  tr.tokhl td{background:#eaf1fb}
+  tr.tokhl td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
   .mono{font-family:var(--mono)}
   .bar{position:relative;height:14px;background:var(--line2);border-radius:2px;min-width:80px}
   .bar i{position:absolute;top:0;bottom:0;display:block;border-radius:2px}
@@ -541,16 +544,20 @@ function wireGraph() {
     el.addEventListener("mouseleave", () => {
       tip.style.opacity = 0;
       if (PINNED !== null) { applyHighlight(PINNED); return; }
-      highlight(null); clearBadge();
+      if (PINNED_TOK !== null) { applyTokenHighlight(PINNED_TOK); return; }
+      highlight(null); clearTokenHighlight();
     });
   };
   if (svg) {
     // Token columns first, so a node's own handler wins where they overlap.
-    svg.querySelectorAll(".tokg").forEach(g => show(g, () => {
-      if (PINNED !== null) return;
-      const t = +g.dataset.t;
-      highlightAtom(t); markToken(t); highlightByToken(t);
-    }));
+    svg.querySelectorAll(".tokg").forEach(g => {
+      show(g, () => {
+        if (PINNED !== null || PINNED_TOK !== null) return;
+        applyTokenHighlight(+g.dataset.t);
+      });
+      g.style.cursor = "pointer";
+      g.addEventListener("click", e => { e.stopPropagation(); togglePinTok(+g.dataset.t); });
+    });
     svg.querySelectorAll(".nodeg").forEach(g => {
       show(g, () => highlight(+g.dataset.u, +g.dataset.t));
       g.style.cursor = "pointer";
@@ -563,6 +570,7 @@ function wireGraph() {
     tr.addEventListener("mouseenter", () => highlight(+tr.dataset.u));
     tr.addEventListener("mouseleave", () => {
       if (PINNED !== null) { applyHighlight(PINNED); return; }
+      if (PINNED_TOK !== null) { applyTokenHighlight(PINNED_TOK); return; }
       highlight(null); clearBadge();
     });
     tr.addEventListener("click", () => togglePin(+tr.dataset.u));
@@ -572,6 +580,10 @@ function wireGraph() {
     const still = tab && tab.querySelector(`tr[data-u="${PINNED}"]`);
     if (!still) { PINNED = null; clearBadge(); }
     else { const u = PINNED; PINNED = null; togglePin(u); }
+  } else if (PINNED_TOK !== null) {
+    const still = svg && svg.querySelector(`.tokg[data-t="${PINNED_TOK}"]`);
+    if (!still) { PINNED_TOK = null; clearBadge(); }
+    else { const t = PINNED_TOK; PINNED_TOK = null; togglePinTok(t); }
   }
 }
 function clearBadge(){ const b=$("#sitecount"); if(b) b.style.visibility="hidden"; }
@@ -582,29 +594,75 @@ function markTokens(set) {
     el.classList.toggle("cur", !!set && set.has(+el.parentNode.dataset.t)));
 }
 const markToken = t => markTokens(t === null ? null : new Set([t]));
-/** Dim everything except the nodes and edges sitting on one token column. */
+/** Dim everything except the nodes and edges sitting on one token column, and
+ *  mark every table row whose latent fires on that token. */
 function highlightByToken(t) {
   const svg = document.querySelector("svg.graph");
-  if (!svg) return;
-  svg.querySelectorAll(".edge,.nodeg").forEach(el => {
+  if (svg) svg.querySelectorAll(".edge,.nodeg").forEach(el => {
     const keep = el.classList.contains("nodeg")
       ? +el.dataset.t === t
       : [...el.classList].some(c => c.endsWith("-" + t));
     el.classList.toggle("dim", !keep);
   });
+  const firing = new Set(GNODES.filter(n => n.t === t).map(n => n.u));
+  document.querySelectorAll("#ctab tr[data-u]").forEach(tr =>
+    tr.classList.toggle("tokhl", firing.has(+tr.dataset.u)));
+  const badge = $("#sitecount");
+  if (badge) {
+    const toks = tokensOf(SEL);
+    const tokName = toks[t] !== undefined ? toks[t] : "position " + t;
+    badge.textContent = firing.size
+      ? `'${tokName}' at position ${t} — ${firing.size} latent${firing.size===1?"":"s"} fire here`
+      : `'${tokName}' at position ${t} — no circuit latent fires here`;
+    badge.style.visibility = "visible";
+  }
+}
+/** Clear everything a token highlight sets. */
+function clearTokenHighlight() {
+  const svg = document.querySelector("svg.graph");
+  if (svg) svg.querySelectorAll(".edge,.nodeg").forEach(el => el.classList.remove("dim"));
+  document.querySelectorAll("#ctab tr.tokhl").forEach(tr => tr.classList.remove("tokhl"));
+  highlightAtoms([]); markTokens(null); clearBadge();
+}
+function applyTokenHighlight(t) {
+  if (t === null) { clearTokenHighlight(); return; }
+  highlightAtom(t); markToken(t); highlightByToken(t);
+}
+/** Click entry point for a token column: toggle its pin. */
+function togglePinTok(t) {
+  if (PINNED !== null) { const u = PINNED; PINNED = null;
+    document.querySelectorAll("#ctab tr.pin").forEach(x => x.classList.remove("pin"));
+    const g0 = document.querySelector("svg.graph");
+    if (g0) g0.querySelectorAll(".nodeg.pin").forEach(x => x.classList.remove("pin"));
+    applyHighlight(null);
+  }
+  PINNED_TOK = (PINNED_TOK === t) ? null : t;
+  applyTokenHighlight(PINNED_TOK);
+  const svg = document.querySelector("svg.graph");
+  if (svg) svg.querySelectorAll(".tokg").forEach(g =>
+    g.classList.toggle("pin", PINNED_TOK !== null && +g.dataset.t === PINNED_TOK));
 }
 /** The latent pinned by a click, or null. A pin outranks hover: while one is
  *  set, moving the mouse around does not disturb it, and clicking it again
  *  (or clicking elsewhere in the table) releases it. */
 let PINNED = null;
+/** The token column pinned by a click, or null. At most one of PINNED and
+ *  PINNED_TOK is ever set: pinning one releases the other. */
+let PINNED_TOK = null;
 
-/** Hover entry point. Does nothing while a latent is pinned. */
+/** Hover entry point. Does nothing while anything is pinned. */
 function highlight(u, focus) {
-  if (PINNED !== null) return;
+  if (PINNED !== null || PINNED_TOK !== null) return;
   applyHighlight(u, focus);
 }
 /** Click entry point: toggle the pin on `u`. */
 function togglePin(u) {
+  if (PINNED_TOK !== null) {
+    PINNED_TOK = null;
+    const g0 = document.querySelector("svg.graph");
+    if (g0) g0.querySelectorAll(".tokg.pin").forEach(x => x.classList.remove("pin"));
+    clearTokenHighlight();
+  }
   PINNED = (PINNED === u) ? null : u;
   applyHighlight(PINNED);
   if (PINNED === null) clearBadge();
@@ -614,7 +672,10 @@ function togglePin(u) {
   if (svg) svg.querySelectorAll(".nodeg").forEach(g =>
     g.classList.toggle("pin", PINNED !== null && +g.dataset.u === PINNED));
 }
-function clearPin() { if (PINNED !== null) togglePin(PINNED); }
+function clearPin() {
+  if (PINNED !== null) togglePin(PINNED);
+  else if (PINNED_TOK !== null) togglePinTok(PINNED_TOK);
+}
 
 /** Highlight one latent everywhere: graph, token row, table, and the structure.
  *  `focus` optionally emphasises a single token of that latent's footprint. */
