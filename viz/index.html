@@ -52,10 +52,6 @@
   .splitf label{display:flex;align-items:center;gap:4px;font-size:11px;
     color:var(--ink);cursor:pointer;user-select:none}
   .splitf input{margin:0;cursor:pointer}
-  #ubnote{display:block;margin:0 0 10px;padding:9px 11px;border-radius:7px;
-    background:#fdf3e6;border:1px solid #e4c49a;color:#6b3d12;font-size:11.5px;
-    line-height:1.5}
-  #ubnote b{color:#8a4b14}
 
   main{overflow-y:auto;min-height:0;padding:16px 22px 70px}
   .hd{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;
@@ -162,12 +158,6 @@
       <label><input type="checkbox" data-sp="2" checked> test</label>
       <label><input type="checkbox" data-sp="3" checked> unblinded</label>
     </div>
-    <div id="ubnote"><b>Held out.</b> The 513 <b>unblinded</b> molecules are the
-      challenge's own test set &mdash; zero overlap with the 4,139 fitted ones.
-      They took no part in training the model, discovering the circuits, or
-      deriving any label, and nothing on this page is scored on them. The
-      <b>test F1</b> beside each label comes from the 828-molecule scaffold test
-      split. Judge the labels on the unblinded rows by eye.</div>
     <div class="list" id="list"></div>
   </aside>
   <main><div id="body" class="loading">Loading circuit data&hellip;</div></main>
@@ -623,7 +613,6 @@ function paintSplitFilter() {
     l.style.display = n[sp] ? "flex" : "none";
     l.lastChild.nodeValue = ` ${names[sp] || sp} (${n[sp]||0})`;
   });
-  $("#ubnote").style.display = n[3] ? "block" : "none";
 }
 async function loadRun(id) {
   if (!cache[id]) {
