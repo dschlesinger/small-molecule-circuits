@@ -323,15 +323,124 @@ function buildList() {
    disappears entirely. ATOM_POS is left empty when the counts disagree, which
    disables highlighting rather than pointing at the wrong atom. */
 const ATOM_RE = /^(\[[^\]]*\]|Br|Cl|[BCNOPSFIbcnops])$/;
+const BOND_RE = /^[-=#:\/\\~]$/;
+const RING_RE = /^(%\d\d|\d)$/;
 function atomIndexPerToken(toks) {
   let n = 0;
   return toks.map(t => ATOM_RE.test(t) ? n++ : -1);
 }
-let smi = null, ATOM_POS = [], ATOM_OF_TOKEN = [], GNODES = [];
+/** How many tokens the SMILES itself accounts for. Anything past this is the
+ *  CXSMILES suffix (" |&1:16,18|") that the tokenizer turned into stray digits,
+ *  which must not be read as ring closures. */
+function coreTokenCount(smiles) {
+  const core = String(smiles || "").split(/\s/)[0];
+  return (core.match(/\[[^\]]*\]|Br|Cl|%\d\d|./g) || []).length;
+}
+/** Walk the token stream as SMILES and say what each non-atom token refers to
+ *  in the molecule graph. Returns one entry per token, or null:
+ *    atom    {kind, atoms:[a]}
+ *    bond    {kind, atoms:[a,b], bonds:[[a,b]]}           (= # - : / \ ~)
+ *    branch  {kind, atoms, bonds, key:[anchor,first]}     ( and its matching )
+ *    ring    {kind, atoms, bonds, key:[a,b]}              ring-closure digit,
+ *            and the bond symbol written before it; atoms/bonds are the ring
+ *            the closure completes (shortest path back round).
+ *    dot     {kind, atoms, bonds}                         the fragment after "." */
+function parseTokens(toks, nCore) {
+  const N = Math.min(toks.length, nCore ?? toks.length);
+  const info = toks.map(() => null);
+  const bonds = [], adj = [];
+  const addBond = (a, b) => { bonds.push([a, b]);
+    (adj[a] = adj[a] || []).push(b); (adj[b] = adj[b] || []).push(a); };
+  const open = [], stack = [], rings = new Map(), ringFix = [], dots = [];
+  let n = 0, prev = -1, pend = -1;
+  for (let t = 0; t < N; t++) {
+    const tk = toks[t];
+    if (ATOM_RE.test(tk)) {
+      const a = n++;
+      info[t] = {kind: "atom", atoms: [a]};
+      if (prev >= 0) {
+        addBond(prev, a);
+        if (pend >= 0) info[pend] = {kind: "bond", atoms: [prev, a], bonds: [[prev, a]]};
+      }
+      for (const br of open) { br.atoms.push(a); if (br.first < 0) br.first = a; }
+      for (const d of dots) if (d.open) d.atoms.push(a);
+      prev = a; pend = -1;
+    } else if (BOND_RE.test(tk)) {
+      pend = t;
+    } else if (tk === "(") {
+      open.push({t, anchor: prev, first: -1, atoms: []}); stack.push(prev);
+    } else if (tk === ")") {
+      const br = open.pop(); if (stack.length) prev = stack.pop();
+      if (br) br.close = t, ringFix.push(["branch", br]);
+      pend = -1;
+    } else if (RING_RE.test(tk)) {
+      if (prev < 0) { pend = -1; continue; }
+      const r = rings.get(tk);
+      if (r && r.a !== prev) {
+        rings.delete(tk);
+        ringFix.push(["ring", {a: r.a, b: prev, toks: [r.t, t, r.bt, pend].filter(x => x >= 0)}]);
+      } else if (!r) rings.set(tk, {a: prev, t, bt: pend});
+      pend = -1;
+    } else if (tk === ".") {
+      for (const d of dots) d.open = false;
+      dots.push({t, atoms: [], open: true}); prev = -1; pend = -1;
+    }
+  }
+  const inside = set => bonds.filter(([a, b]) => set.has(a) && set.has(b));
+  // ring closures: add every closure bond first, then find each ring
+  const closures = ringFix.filter(f => f[0] === "ring").map(f => f[1]);
+  for (const c of closures) addBond(c.a, c.b);
+  for (const c of closures) {
+    // shortest path a -> b that does not use the closure bond itself
+    const from = new Map([[c.a, -1]]), q = [c.a];
+    while (q.length && !from.has(c.b)) {
+      const u = q.shift();
+      for (const v of adj[u] || []) {
+        if (from.has(v) || (u === c.a && v === c.b)) continue;
+        from.set(v, u); q.push(v);
+      }
+    }
+    const ring = [];
+    if (from.has(c.b)) for (let v = c.b; v !== -1; v = from.get(v)) ring.push(v);
+    const set = new Set(ring.length ? ring : [c.a, c.b]);
+    const rb = ring.length ? ring.map((v, k) => [v, ring[(k + 1) % ring.length]]) : [[c.a, c.b]];
+    for (const t of c.toks)
+      info[t] = {kind: "ring", atoms: [...set], bonds: rb, key: [c.a, c.b], size: set.size};
+  }
+  for (const [kind, br] of ringFix) {
+    if (kind !== "branch") continue;
+    const set = new Set(br.atoms);
+    const bb = inside(set);
+    if (br.anchor >= 0 && br.first >= 0) bb.push([br.anchor, br.first]);
+    const e = {kind: "branch", atoms: br.atoms, bonds: bb, anchor: br.anchor,
+               key: br.anchor >= 0 && br.first >= 0 ? [br.anchor, br.first] : null};
+    info[br.t] = e; info[br.close] = e;
+  }
+  for (const d of dots) {
+    const set = new Set(d.atoms);
+    info[d.t] = {kind: "dot", atoms: d.atoms, bonds: inside(set)};
+  }
+  return info;
+}
+/** One line for the badge: what this token points at in the structure. */
+function describeToken(t) {
+  const I = TOK_INFO[t];
+  if (!I || !ATOM_POS.length) return "";
+  const el = a => (ATOM_POS[a] && ATOM_POS[a].el) || "?";
+  const pair = ([a, b]) => `${el(a)}${a + 1}–${el(b)}${b + 1}`;
+  if (I.kind === "bond") return ` · bond ${pair(I.atoms)}`;
+  if (I.kind === "ring") return ` · closes ${pair(I.key)}, a ${I.size}-ring`;
+  if (I.kind === "branch") return ` · branch of ${I.atoms.length} atom${I.atoms.length === 1 ? "" : "s"}${
+    I.anchor >= 0 ? ` off ${el(I.anchor)}${I.anchor + 1}` : ""}`;
+  if (I.kind === "dot") return ` · separate fragment, ${I.atoms.length} atoms`;
+  return "";
+}
+let smi = null, ATOM_POS = [], ATOM_OF_TOKEN = [], TOK_INFO = [], GNODES = [];
 
 function drawStructure(smiles, toks) {
   const host = $("#structbox"); if (!host) return;
   ATOM_POS = []; ATOM_OF_TOKEN = atomIndexPerToken(toks || []);
+  TOK_INFO = parseTokens(toks || [], coreTokenCount(smiles));
   const fail = m => host.innerHTML = `<div class="nostruct">${esc(m)}</div>`;
   if (typeof SmiDrawer === "undefined") return fail("structure renderer unavailable");
   host.innerHTML = '<svg id="structsvg" width="520" height="400"></svg>';
@@ -347,39 +456,73 @@ function drawStructure(smiles, toks) {
     }
     const svg = $("#structsvg");
     if (svg && ATOM_POS.length) {
-      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-      g.id = "atomhl";
+      // Bands and regions sit under the drawing so atom labels stay legible;
+      // atom rings go on top.
+      const NS = "http://www.w3.org/2000/svg";
+      const lo = document.createElementNS(NS, "g"); lo.id = "atomhl-under";
+      svg.insertBefore(lo, svg.firstChild);
+      const g = document.createElementNS(NS, "g"); g.id = "atomhl";
       svg.appendChild(g);
     }
   } catch (e) { fail("could not draw this structure"); }
 }
 
-/** Ring the atom a token sits on, in the 2D depiction. */
-/** Ring one or more atoms. `hits` is [{t, w}]; `focus` is the token to emphasise. */
+/** Mark what one or more tokens point at in the 2D depiction. `hits` is
+ *  [{t, w}]; `focus` is the token to emphasise. Atom tokens get a ring; bond
+ *  tokens a band along the bond; "(" / ")" the whole branch; ring digits the
+ *  ring they close, with the closure bond drawn strongest. */
 function highlightAtoms(hits, focus) {
-  const g = $("#atomhl");
+  const g = $("#atomhl"), lo = $("#atomhl-under");
   if (!g) return;
-  g.innerHTML = "";
+  g.innerHTML = ""; if (lo) lo.innerHTML = "";
   if (!hits || !hits.length || !ATOM_POS.length) return;
   const maxW = Math.max(1e-12, ...hits.map(h => Math.abs(h.w ?? 1)));
-  const out = [];
+  const under = [], over = [];
+  const P = a => ATOM_POS[a];
+  const ok = a => a !== undefined && a >= 0 && a < ATOM_POS.length;
+  const band = ([a, b], col, w, op) => {
+    if (!ok(a) || !ok(b)) return;
+    under.push(`<line x1="${P(a).x}" y1="${P(a).y}" x2="${P(b).x}" y2="${P(b).y}" stroke="${col}"
+      stroke-width="${w}" stroke-linecap="round" opacity="${op}"/>`);
+  };
+  const dot = (a, col, r, op) => {
+    if (!ok(a)) return;
+    under.push(`<circle cx="${P(a).x}" cy="${P(a).y}" r="${r}" fill="${col}" opacity="${op}"/>`);
+  };
   for (const h of hits) {
-    const ai = ATOM_OF_TOKEN[h.t];
-    if (ai === undefined || ai < 0 || ai >= ATOM_POS.length) continue;
-    const p = ATOM_POS[ai];
     const w = h.w ?? 1;
     const col = w >= 0 ? "var(--pos)" : "var(--neg)";
-    // Ring size tracks how much this position contributes, so the strongest
-    // site is obvious when a latent fires on several atoms at once.
+    // Size tracks how much this position contributes, so the strongest
+    // site is obvious when a latent fires on several places at once.
     const t = Math.abs(w) / maxW;
-    const r = 6.5 + 5.5 * Math.sqrt(t);
     const isFocus = focus !== undefined && focus !== null && h.t === focus;
-    out.push(`<circle cx="${p.x}" cy="${p.y}" r="${(r + 3.5).toFixed(1)}" fill="${col}"
-        opacity="${(0.08 + 0.14 * t).toFixed(2)}"/>`);
-    out.push(`<circle cx="${p.x}" cy="${p.y}" r="${r.toFixed(1)}" fill="none" stroke="${col}"
-        stroke-width="${isFocus ? 2.6 : 1.5}" opacity="${isFocus ? 1 : 0.55 + 0.4 * t}"/>`);
+    const I = TOK_INFO[h.t];
+    if (!I) continue;
+    if (I.kind === "atom") {
+      const a = I.atoms[0];
+      if (!ok(a)) continue;
+      const p = P(a), r = 6.5 + 5.5 * Math.sqrt(t);
+      over.push(`<circle cx="${p.x}" cy="${p.y}" r="${(r + 3.5).toFixed(1)}" fill="${col}"
+          opacity="${(0.08 + 0.14 * t).toFixed(2)}"/>`);
+      over.push(`<circle cx="${p.x}" cy="${p.y}" r="${r.toFixed(1)}" fill="none" stroke="${col}"
+          stroke-width="${isFocus ? 2.6 : 1.5}" opacity="${isFocus ? 1 : 0.55 + 0.4 * t}"/>`);
+    } else if (I.kind === "bond") {
+      band(I.bonds[0], col, (8 + 6 * Math.sqrt(t)).toFixed(1), (0.35 + 0.3 * t).toFixed(2));
+    } else {
+      // region: branch, ring or fragment
+      const op = (0.16 + 0.14 * t).toFixed(2);
+      for (const b of I.bonds) band(b, col, 9, op);
+      for (const a of I.atoms) dot(a, col, 7, op);
+      if (I.key) band(I.key, col, (5 + 4 * Math.sqrt(t)).toFixed(1), (0.35 + 0.35 * t).toFixed(2));
+      if (I.kind === "branch" && ok(I.anchor)) {
+        const p = P(I.anchor);
+        over.push(`<circle cx="${p.x}" cy="${p.y}" r="8" fill="none" stroke="${col}"
+          stroke-width="1.4" stroke-dasharray="2 2" opacity="0.8"/>`);
+      }
+    }
   }
-  g.innerHTML = out.join("");
+  if (lo) { lo.innerHTML = under.join(""); g.innerHTML = over.join(""); }
+  else g.innerHTML = under.join("") + over.join("");
 }
 function highlightAtom(tokenPos, sign) {
   highlightAtoms(tokenPos === null ? [] : [{t: tokenPos, w: sign ?? 1}], tokenPos);
@@ -701,8 +844,8 @@ function highlightByToken(t) {
     const toks = tokensOf(SEL);
     const tokName = toks[t] !== undefined ? toks[t] : "position " + t;
     badge.textContent = firing.size
-      ? `'${tokName}' at position ${t} — ${firing.size} latent${firing.size===1?"":"s"} fire here`
-      : `'${tokName}' at position ${t} — no circuit latent fires here`;
+      ? `'${tokName}' at position ${t}${describeToken(t)} — ${firing.size} latent${firing.size===1?"":"s"} fire here`
+      : `'${tokName}' at position ${t}${describeToken(t)} — no circuit latent fires here`;
     badge.style.visibility = "visible";
   }
 }
