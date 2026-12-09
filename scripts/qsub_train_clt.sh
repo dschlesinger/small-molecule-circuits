@@ -16,9 +16,12 @@
 #          --override clt.expansion_factor=10 \
 #          --override train.out_dir=out/clt_wd0_x10
 #
-#  A different config goes through the environment:
-#      CONFIG=configs/chemberta_clt_inject_x4.yaml \
-#          qsub -V -N clt_inject_x4 scripts/qsub_train_clt.sh
+#  A different config goes through the environment. Export the ONE variable
+#  with -v; do NOT use -V, which ships your whole login-node environment
+#  (modules, PATH, PYTHONPATH, stale CUDA_*) to the compute node and fights the
+#  "module load" below:
+#      qsub -v CONFIG=configs/chemberta_clt_inject_x4.yaml \
+#          -N clt_inject_x4 scripts/qsub_train_clt.sh
 #
 #  Check on it with:  qstat -u $USER       Kill it with:  qdel <JOB_ID>
 #  Logs land in:      logs/<JOB_NAME>.<JOB_ID>.log

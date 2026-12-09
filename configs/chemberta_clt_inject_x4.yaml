@@ -6,8 +6,8 @@
 # if the transcoder no longer has to spend latents re-deriving length and mass,
 # do the learned latents move to chemistry?
 #
-#   qsub -N clt_inject_x4 scripts/qsub_train_clt.sh \
-#       --config configs/chemberta_clt_inject_x4.yaml
+#   qsub -v CONFIG=configs/chemberta_clt_inject_x4.yaml \
+#       -N clt_inject_x4 scripts/qsub_train_clt.sh
 #
 # Compare against out/clt_aux_x4 (same seed, same data order).
 model:
