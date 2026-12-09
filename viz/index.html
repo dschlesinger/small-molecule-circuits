@@ -119,6 +119,11 @@
   .nodeg.pin circle{stroke:var(--ink);stroke-width:2.2}
   .tokg.pin text{fill:var(--accent);font-weight:700}
   tr.tokhl td{background:#eaf1fb}
+  .edgetog{display:inline-flex;align-items:center;gap:4px;cursor:pointer;
+    user-select:none}
+  .edgetog input{margin:0;cursor:pointer}
+  path.latedge{cursor:help}
+  path.latedge:hover{opacity:1 !important;stroke-width:3.4 !important}
   .infob{margin-left:7px;width:15px;height:15px;line-height:13px;padding:0;
     border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--faint);
     font:italic 700 10px/13px Georgia,serif;cursor:pointer;vertical-align:1px}
@@ -215,6 +220,7 @@ const RUNS = [
 ];
 const cache = {};
 let D = null, BIN = null, SEED = null, SEL = 0, FILTERED = [], HOVER = null;
+let SHOWEDGE = true;
 
 const $ = s => document.querySelector(s);
 const fmt = (v,n=3) => (v===null||v===undefined||Number.isNaN(v)) ? "–" : (+v).toFixed(n);
@@ -238,6 +244,21 @@ function tokenActs(i) {
   const a = BIN.act_off[i], b = BIN.act_off[i+1], out = [];
   for (let k = a; k < b; k++) out.push({t: BIN.act_tok[k], u: BIN.act_u[k], v: BIN.act_val[k]});
   return out;
+}
+
+/** Frozen-graph edges for molecule i under the current seed.
+ *
+ *  Each value is the target latent's change in activation when the source is
+ *  ablated inside a replacement pass with attention patterns and LayerNorm
+ *  denominators pinned to the clean forward pass. Because attention is in the
+ *  path, an edge can join two *different* token positions -- that is the OV
+ *  circuit, and it is what a same-position weight product cannot see. */
+function molEdges(i) {
+  const s = D.seeds[SEED], defs = s.edges || [];
+  const vals = BIN && BIN["edge_" + SEED];
+  if (!defs.length || !vals) return [];
+  const n = defs.length, base = i * n;
+  return defs.map((e, k) => ({...e, v: vals[base + k]}));
 }
 
 /* ===================== the probe, decomposed ===================== */
@@ -407,22 +428,32 @@ function buildGraph(i) {
       stroke="${col}" stroke-width="${sw.toFixed(2)}" opacity="${(0.1+0.55*t).toFixed(2)}"/>`);
   }
 
-  // latent -> latent edges at the same token position (direct residual path)
-  const pos = new Map(nodes.map(n => [n.u+":"+n.t, n]));
+  // latent -> latent edges, measured under the frozen graph. One line per edge:
+  // the measurement sums over tokens, so it is anchored at each endpoint's
+  // strongest firing rather than drawn per token.
+  const peak = new Map();
+  for (const n of nodes) {
+    const prev = peak.get(n.u);
+    if (!prev || Math.abs(n.v) > Math.abs(prev.v)) peak.set(n.u, n);
+  }
+  const ME = SHOWEDGE ? molEdges(i).filter(e => Math.abs(e.v) > 1e-4) : [];
+  const maxE = Math.max(...ME.map(e => Math.abs(e.v)), 1e-12);
   let nLatEdge = 0;
-  for (const [si, ti, w] of (D.edges || [])) {
-    if (!inCircuit.has(si) || !inCircuit.has(ti)) continue;
-    for (let t = 0; t < T; t++) {
-      const a = pos.get(si+":"+t), b = pos.get(ti+":"+t);
-      if (!a || !b) continue;
-      const eff = w * a.v;
-      const sw = Math.min(3, 0.3 + Math.abs(eff)*0.5);
-      parts.push(`<path class="edge e-${si}-${t} e-${ti}-${t}"
-        d="M${x(t)},${yLayer(a.nd.layer)} L${x(t)},${yLayer(b.nd.layer)}"
-        stroke="${eff>=0?'var(--pos)':'var(--neg)'}" stroke-width="${sw.toFixed(2)}"
-        opacity=".5" stroke-dasharray="2 2"/>`);
-      nLatEdge++;
-    }
+  for (const e of ME.slice().sort((a, b) => Math.abs(a.v) - Math.abs(b.v))) {
+    const sn = s.nodes[e.s], tn = s.nodes[e.t];
+    const a = peak.get(sn.u), b = peak.get(tn.u);
+    if (!a || !b) continue;
+    const f = Math.abs(e.v) / maxE;
+    const sw = 0.4 + 2.4 * Math.sqrt(f);
+    const x1 = x(a.t), y1 = yLayer(sn.layer), x2 = x(b.t), y2 = yLayer(tn.layer);
+    const my = (y1 + y2) / 2;
+    parts.push(`<path class="edge latedge e-${sn.u}-${a.t} e-${tn.u}-${b.t}"
+      data-edge="${e.s}-${e.t}"
+      data-tip="L${sn.layer} #${sn.latent} &#8594; L${tn.layer} #${tn.latent}&#10;${esc(sn.mlabel || "unlabelled")}&#10;  &#8594; ${esc(tn.mlabel || "unlabelled")}&#10;this molecule: &#916;act ${e.v >= 0 ? "+" : ""}${e.v.toFixed(4)}&#10;corpus mean |&#916;| ${e.mean.toFixed(4)} · live on ${(e.live * 100).toFixed(0)}%"
+      d="M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}"
+      stroke="${e.v >= 0 ? 'var(--pos)' : 'var(--neg)'}" stroke-width="${sw.toFixed(2)}"
+      opacity="${(0.25 + 0.5 * f).toFixed(2)}" stroke-dasharray="3 2" fill="none"/>`);
+    nLatEdge++;
   }
 
   for (const n of nodes) {
@@ -517,15 +548,20 @@ function render() {
         <span><span class="sw" style="background:var(--pos)"></span>raises ${esc(D.target)}</span>
         <span><span class="sw" style="background:var(--neg)"></span>lowers it</span>
         <span>curved = latent &rarr; readout</span>
-        <span>dashed vertical = latent &rarr; latent, direct residual path</span>
+        <label class="edgetog"><input type="checkbox" id="edgetog" checked>
+          dashed = latent &rarr; latent, measured under frozen attention</label>
       </div>
       <p class="note">Mean-pooling is linear, so a latent's contribution splits <em>exactly</em>
         into per-token shares: <code>coef · a<sub>jt</sub> / (T · scale)</code>, plus one
         constant per latent. Nothing here is approximated — these weights sum to the
-        prediction. The dashed edges are the one approximation:
-        <code>W_dec · W_enc</code> between layers, weights only, so they ignore attention
-        moving information between token positions and ignore LayerNorm. They are drawn
-        only within a single token column for that reason.</p>
+        prediction. The dashed latent&nbsp;&rarr;&nbsp;latent edges are <em>measured</em>, not
+        derived from weights: attention patterns and LayerNorm denominators are pinned to
+        this molecule's clean forward pass, the source latent is ablated inside a
+        replacement pass, and the target's change in activation is read off. Because
+        attention is in the path an edge can join two different token positions — on most
+        molecules the large majority do, which a same-position weight product cannot see.
+        Edge values are shown for every split; the corpus mean and live fraction in each
+        tooltip exclude the unblinded set.</p>
       ${warn}
     </div>
 
@@ -561,9 +597,15 @@ function render() {
       </div>
     </div>`;
   drawStructure(m.s, G.toks || tokensOf(SEL));
-  wireGraph();
+  wireGraph(); wireEdgeToggle();
 }
 
+function wireEdgeToggle() {
+  const el = $("#edgetog");
+  if (!el || el._wired) return;
+  el._wired = true;
+  el.addEventListener("change", () => { SHOWEDGE = el.checked; render(); });
+}
 function wireGraph() {
   const tip = $("#tip");
   const svg = document.querySelector("svg.graph");
