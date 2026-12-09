@@ -119,6 +119,30 @@
   .nodeg.pin circle{stroke:var(--ink);stroke-width:2.2}
   .tokg.pin text{fill:var(--accent);font-weight:700}
   tr.tokhl td{background:#eaf1fb}
+  .infob{margin-left:7px;width:15px;height:15px;line-height:13px;padding:0;
+    border-radius:50%;border:1px solid #d08a3c;background:#fdf3e6;color:#8a4b14;
+    font:italic 700 10px/13px Georgia,serif;cursor:pointer;vertical-align:1px}
+  .infob:hover{background:#f6e2c6}
+  #noteback{position:fixed;inset:0;background:rgba(20,22,26,.34);display:none;
+    z-index:60;align-items:flex-start;justify-content:center;padding:5vh 16px}
+  #noteback.on{display:flex}
+  #note{background:#fff;max-width:660px;width:100%;max-height:88vh;overflow:auto;
+    border-radius:10px;padding:22px 26px 26px;box-shadow:0 18px 50px rgba(0,0,0,.26)}
+  #note h2{margin:0 10px 4px 0;font-size:16px;color:var(--ink);font-weight:650;
+    display:inline-block}
+  #note .sub{font:11.5px var(--mono);color:var(--faint);margin:0 0 15px}
+  #note h3{font-size:12px;letter-spacing:.04em;text-transform:uppercase;
+    color:var(--faint);margin:19px 0 7px}
+  #note p{margin:0 0 10px;font-size:13.2px;line-height:1.62;color:var(--ink)}
+  #note code{font:11.5px var(--mono);background:#f2f4f7;padding:1px 4px;
+    border-radius:3px;color:#8a4b14}
+  #note table{width:100%;border-collapse:collapse;margin:4px 0 12px;font-size:12.3px}
+  #note td{padding:6px 9px;border-bottom:1px solid var(--line);color:var(--ink)}
+  #note td:not(:first-child){font:11.5px var(--mono);color:var(--faint);
+    text-align:right;white-space:nowrap}
+  #noteclose{float:right;border:1px solid var(--line);background:#fff;cursor:pointer;
+    border-radius:6px;width:26px;height:26px;color:var(--faint);font-size:15px;line-height:1}
+  #noteclose:hover{background:#f4f6f8;color:var(--ink)}
   tr.tokhl td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
   .mono{font-family:var(--mono)}
   .bar{position:relative;height:14px;background:var(--line2);border-radius:2px;min-width:80px}
@@ -169,6 +193,7 @@
   <main><div id="body" class="loading">Loading circuit data&hellip;</div></main>
 </div>
 <div id="tip"></div>
+<div id="noteback" onclick="if(event.target===this)closeNote()"><div id="note" role="dialog" aria-modal="true"></div></div>
 
 <script>
 "use strict";
@@ -434,7 +459,7 @@ function render() {
     const nd = t.nd, w = Math.abs(t.c)/maxAbs*50, col = t.c>=0?"var(--pos)":"var(--neg)";
     const left = t.c>=0 ? 50 : 50-w;
     const grp = nd.mlabel
-      ? `<span class="grp">${esc(nd.mlabel)}</span><span class="kind k-${esc(nd.mkind||'')}">${esc(nd.mkind||'')}</span>${nd.mf1!==undefined?`<span class="f1">test F1 ${nd.mf1.toFixed(2)}</span>`:''}`
+      ? `<span class="grp">${esc(nd.mlabel)}</span><span class="kind k-${esc(nd.mkind||'')}">${esc(nd.mkind||'')}</span>${nd.mf1!==undefined?`<span class="f1">test F1 ${nd.mf1.toFixed(2)}</span>`:''}${nd.mnote?`<button class="infob" data-note="${nd.u}" title="${esc(nd.mnote.title)}" aria-label="Why this label needs a caveat">i</button>`:''}`
         + (nd.group ? `<span class="rdk">rdkit said: ${esc(nd.group)}</span>` : '')
       : (nd.group
           ? `<span class="rdk">rdkit: ${esc(nd.group)} ${fmt(nd.enrichment,1)}×</span>`
@@ -573,7 +598,17 @@ function wireGraph() {
       if (PINNED_TOK !== null) { applyTokenHighlight(PINNED_TOK); return; }
       highlight(null); clearBadge();
     });
-    tr.addEventListener("click", () => togglePin(+tr.dataset.u));
+    tr.addEventListener("click", ev => {
+      if (ev.target.classList.contains("infob")) return;   // the note button is not a pin
+      togglePin(+tr.dataset.u);
+    });
+  });
+  if (tab) tab.querySelectorAll("button.infob").forEach(b => {
+    b.addEventListener("click", ev => {
+      ev.stopPropagation();
+      const nd = D.seeds[SEED].nodes.find(n => n.u === +b.dataset.note);
+      if (nd) openNote(nd);
+    });
   });
   // repaint the pin after a re-render, and drop it if that latent is gone
   if (PINNED !== null) {
@@ -708,6 +743,28 @@ function applyHighlight(u, focus) {
   }
 }
 
+/** Render one latent's caveat note into the dialog. */
+function openNote(nd) {
+  const n = nd.mnote; if (!n) return;
+  const rows = b => b.map(([kind, v]) => {
+    if (kind === "h") return `<h3>${esc(v)}</h3>`;
+    if (kind === "p") return `<p>${v}</p>`;   // trusted: authored in labels_manual.json
+    if (kind === "table") return `<table><tbody>${
+      v.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    return "";
+  }).join("");
+  $("#note").innerHTML =
+    `<button id="noteclose" aria-label="Close">&times;</button>`
+    + `<h2>${esc(n.title)}</h2>`
+    + `<p class="sub">L${nd.layer} #${nd.latent}`
+    + `${nd.mf1 !== undefined ? ` &middot; test F1 ${nd.mf1.toFixed(2)}` : ""}`
+    + `${nd.seedsin ? ` &middot; seeds ${esc(nd.seedsin)}` : ""}</p>`
+    + rows(n.body);
+  $("#noteback").classList.add("on");
+  $("#noteclose").onclick = closeNote;
+}
+function closeNote() { $("#noteback").classList.remove("on"); }
+
 /* ===================== loading ===================== */
 function paintSplitFilter() {
   const split = D.seeds[SEED].split, names = D.split_names || ["train","select","test"];
@@ -775,7 +832,10 @@ function init() {
   document.addEventListener("keydown", e => {
     if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
     const p = FILTERED.indexOf(SEL);
-    if (e.key === "Escape") { clearPin(); e.preventDefault(); return; }
+    if (e.key === "Escape") {
+      if ($("#noteback").classList.contains("on")) { closeNote(); e.preventDefault(); return; }
+      clearPin(); e.preventDefault(); return;
+    }
     if (e.key === "ArrowDown" && p < FILTERED.length-1) { SEL = FILTERED[p+1]; buildList(); render(); e.preventDefault(); }
     if (e.key === "ArrowUp" && p > 0) { SEL = FILTERED[p-1]; buildList(); render(); e.preventDefault(); }
   });
