@@ -114,6 +114,9 @@
   td{padding:4px 6px;border-bottom:1px solid var(--line2)}
   tr.off td{opacity:.4}
   tr.hl td{background:#eef2f7}
+  tr.pin td{background:#e4ecf8;box-shadow:inset 2px 0 0 var(--accent)}
+  tr.pin td:first-child{font-weight:600}
+  .nodeg.pin circle{stroke:var(--ink);stroke-width:2.2}
   .mono{font-family:var(--mono)}
   .bar{position:relative;height:14px;background:var(--line2);border-radius:2px;min-width:80px}
   .bar i{position:absolute;top:0;bottom:0;display:block;border-radius:2px}
@@ -536,23 +539,40 @@ function wireGraph() {
     });
     el.addEventListener("mousemove", move);
     el.addEventListener("mouseleave", () => {
-      tip.style.opacity = 0; highlight(null); clearBadge();
+      tip.style.opacity = 0;
+      if (PINNED !== null) { applyHighlight(PINNED); return; }
+      highlight(null); clearBadge();
     });
   };
   if (svg) {
     // Token columns first, so a node's own handler wins where they overlap.
     svg.querySelectorAll(".tokg").forEach(g => show(g, () => {
+      if (PINNED !== null) return;
       const t = +g.dataset.t;
       highlightAtom(t); markToken(t); highlightByToken(t);
     }));
-    svg.querySelectorAll(".nodeg").forEach(g => show(g, () =>
-      highlight(+g.dataset.u, +g.dataset.t)));
+    svg.querySelectorAll(".nodeg").forEach(g => {
+      show(g, () => highlight(+g.dataset.u, +g.dataset.t));
+      g.style.cursor = "pointer";
+      g.addEventListener("click", e => { e.stopPropagation(); togglePin(+g.dataset.u); });
+    });
   }
   const tab = $("#ctab");
   if (tab) tab.querySelectorAll("tr[data-u]").forEach(tr => {
+    tr.style.cursor = "pointer";
     tr.addEventListener("mouseenter", () => highlight(+tr.dataset.u));
-    tr.addEventListener("mouseleave", () => { highlight(null); clearBadge(); });
+    tr.addEventListener("mouseleave", () => {
+      if (PINNED !== null) { applyHighlight(PINNED); return; }
+      highlight(null); clearBadge();
+    });
+    tr.addEventListener("click", () => togglePin(+tr.dataset.u));
   });
+  // repaint the pin after a re-render, and drop it if that latent is gone
+  if (PINNED !== null) {
+    const still = tab && tab.querySelector(`tr[data-u="${PINNED}"]`);
+    if (!still) { PINNED = null; clearBadge(); }
+    else { const u = PINNED; PINNED = null; togglePin(u); }
+  }
 }
 function clearBadge(){ const b=$("#sitecount"); if(b) b.style.visibility="hidden"; }
 function markTokens(set) {
@@ -573,9 +593,32 @@ function highlightByToken(t) {
     el.classList.toggle("dim", !keep);
   });
 }
+/** The latent pinned by a click, or null. A pin outranks hover: while one is
+ *  set, moving the mouse around does not disturb it, and clicking it again
+ *  (or clicking elsewhere in the table) releases it. */
+let PINNED = null;
+
+/** Hover entry point. Does nothing while a latent is pinned. */
+function highlight(u, focus) {
+  if (PINNED !== null) return;
+  applyHighlight(u, focus);
+}
+/** Click entry point: toggle the pin on `u`. */
+function togglePin(u) {
+  PINNED = (PINNED === u) ? null : u;
+  applyHighlight(PINNED);
+  if (PINNED === null) clearBadge();
+  document.querySelectorAll("#ctab tr[data-u]").forEach(tr =>
+    tr.classList.toggle("pin", PINNED !== null && +tr.dataset.u === PINNED));
+  const svg = document.querySelector("svg.graph");
+  if (svg) svg.querySelectorAll(".nodeg").forEach(g =>
+    g.classList.toggle("pin", PINNED !== null && +g.dataset.u === PINNED));
+}
+function clearPin() { if (PINNED !== null) togglePin(PINNED); }
+
 /** Highlight one latent everywhere: graph, token row, table, and the structure.
  *  `focus` optionally emphasises a single token of that latent's footprint. */
-function highlight(u, focus) {
+function applyHighlight(u, focus) {
   const svg = document.querySelector("svg.graph");
   if (svg) {
     svg.querySelectorAll(".edge,.nodeg").forEach(el => {
@@ -671,6 +714,7 @@ function init() {
   document.addEventListener("keydown", e => {
     if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
     const p = FILTERED.indexOf(SEL);
+    if (e.key === "Escape") { clearPin(); e.preventDefault(); return; }
     if (e.key === "ArrowDown" && p < FILTERED.length-1) { SEL = FILTERED[p+1]; buildList(); render(); e.preventDefault(); }
     if (e.key === "ArrowUp" && p > 0) { SEL = FILTERED[p-1]; buildList(); render(); e.preventDefault(); }
   });
