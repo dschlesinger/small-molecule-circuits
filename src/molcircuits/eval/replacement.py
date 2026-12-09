@@ -174,7 +174,16 @@ class ReplacementModel:
         # ---- 2. transcoder prediction from clean MLP inputs ----------------------
         clt_device = next(clt.parameters()).device
         xf = x.reshape(L, B * T, d).to(device=clt_device, dtype=torch.float32)
-        out = clt(xf)
+        if getattr(clt, "n_inject", 0):
+            from ..data.features import token_feature_grid
+
+            grid = token_feature_grid(
+                smiles, clt.inject_features, model.token_mask(kwargs).cpu()
+            )
+            u = grid.reshape(B * T, clt.n_inject).to(clt_device, torch.float32)
+        else:
+            u = None
+        out = clt(xf, inject=u) if u is not None else clt(xf)
         yhat = out.yhat.reshape(L, B, T, d).to(device=x.device, dtype=x.dtype)
 
         # ---- 3. replacement + ablation passes ------------------------------------

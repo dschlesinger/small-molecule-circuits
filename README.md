@@ -154,6 +154,68 @@ python scripts/extract_activations.py --config configs/chemberta_clt.yaml \
     --out activations/chemberta --tokens 20000000 --shard-tokens 2000000
 ```
 
+### Injected molecule features (`--latent-inject`)
+
+A TopK transcoder pays for everything it encodes out of a budget of `k` latents
+per token per layer. Inspecting the x4 and x10 runs, a large share of the
+latents look like they track **how long the SMILES string is** rather than what
+the molecule *is* — length bookkeeping the frozen model has to carry, bought
+with latents that could have gone to chemistry.
+
+`--latent-inject` tests that directly. Each named per-molecule scalar becomes
+one always-on channel, *outside* the TopK gate, with its own learned decoder
+vector into every layer:
+
+```
+yhat_l = sum_{l' <= l} W_dec^{l'->l} a_{l'}  +  W_inject^l u  +  b_dec^l
+```
+
+where `u` holds the scaled features of the token's molecule. Nothing about the
+encoder, the latent width or the TopK changes, so an injected run is directly
+comparable to a plain one latent-for-latent.
+
+```bash
+python scripts/train_clt.py --config configs/chemberta_clt.yaml --latent-inject
+python scripts/train_clt.py --config configs/chemberta_clt.yaml \
+    --latent-inject mw len            # pick your own set
+python scripts/train_clt.py --config configs/chemberta_clt.yaml \
+    --latent-inject none              # off (the default when the flag is absent)
+```
+
+Bare `--latent-inject` means `mw len log_len inv_len`. The full registry, in
+`src/molcircuits/data/features.py`:
+
+| feature | value (scaled to ~1) | needs RDKit |
+|---|---|---|
+| `len` | token count / 32 | no |
+| `log_len` | `log(1 + n_tokens)` / 4 | no |
+| `inv_len` | `32 / n_tokens` — the scaling a per-molecule mean carries | no |
+| `n_chars` | SMILES string length / 48 | no |
+| `mw` | molecular weight / 300 | yes |
+| `log_mw` | `log(1 + MW)` / 6 | yes |
+| `heavy` | heavy-atom count / 24 | yes |
+| `logp` | Crippen cLogP / 4 | yes |
+| `tpsa` | topological polar surface area / 80 | yes |
+| `rings` | ring count / 4 | yes |
+
+`W_inject` is **zero-initialised**, so an injected run starts exactly where a
+plain run does and only moves off zero if the feature earns its place. That
+makes the logged `inject/<feature>` decoder norms a direct read on whether the
+transcoder used the gift. Equivalently in a config:
+
+```yaml
+clt:
+  inject_features: [mw, len, log_len, inv_len]
+```
+
+`configs/chemberta_clt_inject_x4.yaml` is the x4 run with injection on, to be
+compared against `out/clt_aux_x4` (same seed, same data order, same budget).
+
+The features are recomputed at eval time from SMILES, so `ReplacementModel` and
+the sequential `LatentReplacementRunner` need the molecules passed in
+(`runner.run(kwargs, smiles=chunk)`); they raise rather than silently decoding
+an injected model with zero features.
+
 ### Outputs
 
 ```
@@ -166,7 +228,8 @@ out/clt_chemberta/
 
 Logged every `train.log_every` steps: total/reconstruction/auxiliary loss,
 per-layer normalized MSE, per-layer FVU and explained variance, L0, dead-latent
-fraction, learning rate, gradient norm, tokens seen, seconds per step.
+fraction, learning rate, gradient norm, tokens seen, seconds per step, and —
+when `--latent-inject` is on — `inject/<feature>` decoder norms per layer.
 
 ---
 
@@ -400,7 +463,8 @@ Then add a script in `scripts/` that loads a checkpoint with
 ## Package layout
 
 ```
-configs/      chemberta_clt.yaml, chemberta_plt.yaml, smoke_cpu.yaml
+configs/      chemberta_clt.yaml, chemberta_plt.yaml, smoke_cpu.yaml,
+              chemberta_clt_inject_x4.yaml
 scripts/      train_clt.py, extract_activations.py, train_probe.py,
               label_latents.py, find_circuits.py, download_smiles.py,
               qsub_train_clt.sh, qsub_extract.sh, qsub_find_circuits.sh
@@ -409,7 +473,8 @@ src/molcircuits/
   models/                base.py (HookedFoundationModel), chemberta.py,
                          molformer.py, esm.py, registry.py
   transcoder/            clt.py (CrossLayerTranscoder), topk.py, losses.py
-  data/                  smiles.py (streaming source), activations.py (buffer)
+  data/                  smiles.py (streaming source), activations.py (buffer),
+                         features.py (injected per-molecule scalars)
   train/                 trainer.py, metrics.py
   eval/                  replacement.py, probes.py, latent_labels.py,
                          attribution.py (grad x act + frozen LN/attention)

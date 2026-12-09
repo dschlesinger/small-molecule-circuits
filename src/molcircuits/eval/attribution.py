@@ -573,15 +573,21 @@ class LatentReplacementRunner:
         model_kwargs: dict[str, Any],
         graph: "FrozenGraph | None" = None,
         ablate: Sequence[tuple[int, int]] = (),
+        smiles: Sequence[str] | None = None,
     ) -> torch.Tensor:
         """Return the replacement model's latents, ``[L, B, T, F]``.
 
         ``ablate`` is a list of ``(layer, latent)`` pairs zeroed immediately
         after the TopK, before they are decoded or pooled.
+
+        ``smiles`` is required when the CLT was trained with injected features:
+        they are part of its decode, so leaving them out silently feeds the
+        frozen model a degraded reconstruction.
         """
         clt, model = self.clt, self.model
         layers = model.active_layers
         dev = next(clt.parameters()).device
+        u = self._inject_grid(model_kwargs, smiles, dev)
         kill: dict[int, list[int]] = {}
         for l, i in ablate:
             kill.setdefault(int(l), []).append(int(i))
@@ -611,6 +617,8 @@ class LatentReplacementRunner:
                 srcs = clt.source_layers(j)
                 w = clt.W_dec[j]  # [n_src, F, d]
                 y = sum(store[s] @ w[n] for n, s in enumerate(srcs)) + clt.b_dec[j]
+                if u is not None:
+                    y = y + u @ clt.W_inject[j]
                 B, T = shape["BT"]
                 return y.reshape(B, T, clt.d_model).to(output.dtype).to(output.device)
 
@@ -630,6 +638,27 @@ class LatentReplacementRunner:
 
         B, T = shape["BT"]
         return torch.stack([store[j].reshape(B, T, -1) for j in range(len(layers))], dim=0)
+
+    def _inject_grid(
+        self,
+        model_kwargs: dict[str, Any],
+        smiles: Sequence[str] | None,
+        dev: torch.device,
+    ) -> torch.Tensor | None:
+        """``[B*T, n_inject]`` feature values, or ``None`` for a plain CLT."""
+        if not getattr(self.clt, "n_inject", 0):
+            return None
+        if smiles is None:
+            raise ValueError(
+                "this CLT decodes injected features "
+                f"({', '.join(self.clt.inject_features)}); pass smiles= so they can "
+                "be recomputed for this batch"
+            )
+        from ..data.features import token_feature_grid
+
+        mask = self.model.token_mask(model_kwargs).cpu()
+        grid = token_feature_grid(smiles, self.clt.inject_features, mask)
+        return grid.reshape(-1, self.clt.n_inject).to(dev, torch.float32)
 
 
 # ======================================================================================
@@ -769,10 +798,10 @@ def verify_attribution(
             mask = model.token_mask(kwargs, keep_special_tokens=keep_special_tokens)
             dev = next(clt.parameters()).device
             with torch.no_grad():
-                a0 = runner.run(kwargs, graph=graph)
+                a0 = runner.run(kwargs, graph=graph, smiles=chunk)
                 base = readout(pool_latents(a0, mask.to(dev))).reshape(-1)
                 for j, (l, i) in enumerate(latents):
-                    aj = runner.run(kwargs, graph=graph, ablate=[(l, i)])
+                    aj = runner.run(kwargs, graph=graph, ablate=[(l, i)], smiles=chunk)
                     pj = readout(pool_latents(aj, mask.to(dev))).reshape(-1)
                     delta_sum[j] += float((pj - base).abs().sum())
             n += len(chunk)

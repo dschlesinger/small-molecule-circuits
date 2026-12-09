@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import pytest
 
 torch = pytest.importorskip("torch")
@@ -362,3 +364,75 @@ def test_decoder_norms_shape():
     norms = clt.decoder_norms()
     assert norms.shape == (L, F)
     assert (norms > 0).all()
+
+
+# --------------------------------------------------------------------------------------
+# injected per-molecule features
+# --------------------------------------------------------------------------------------
+def test_inject_features_shapes_and_zero_init():
+    clt = CrossLayerTranscoder(
+        n_layers=L, d_model=D, d_latent=F, k=K, k_aux=4, seed=0,
+        inject_features=["mw", "len", "log_len", "inv_len"],
+    )
+    assert clt.n_inject == 4
+    assert clt.W_inject.shape == (L, 4, D)
+    # zero init: an injected model starts exactly where a plain one does
+    assert float(clt.W_inject.detach().abs().max()) == 0.0
+    assert float(clt.injected_norms().abs().max()) == 0.0
+
+    x = torch.randn(L, N, D)
+    u = torch.randn(N, 4)
+    out = clt(x, inject=u)
+    assert out.yhat.shape == (L, N, D)
+    assert out.acts.shape == (L, N, F)          # latent width is untouched
+    assert torch.allclose(out.yhat, clt(x).yhat)  # zero W_inject -> no effect yet
+
+    with torch.no_grad():
+        clt.W_inject.normal_()
+    assert not torch.allclose(clt(x, inject=u).yhat, clt(x).yhat)
+
+
+def test_inject_features_rejects_wrong_shape():
+    clt = CrossLayerTranscoder(
+        n_layers=L, d_model=D, d_latent=F, k=K, k_aux=4, seed=0, inject_features=["mw"]
+    )
+    x = torch.randn(L, N, D)
+    with pytest.raises(ValueError):
+        clt(x, inject=torch.randn(N, 3))
+    with pytest.raises(ValueError):
+        clt(x, inject=torch.randn(N + 1, 1))
+    plain = CrossLayerTranscoder(n_layers=L, d_model=D, d_latent=F, k=K, k_aux=4, seed=0)
+    with pytest.raises(ValueError):
+        plain(x, inject=torch.randn(N, 1))
+
+
+def test_molecule_features_values():
+    from molcircuits.data.features import (
+        DEFAULT_INJECT,
+        molecule_features,
+        resolve_feature_names,
+        token_feature_grid,
+        token_features,
+    )
+
+    assert DEFAULT_INJECT == ["mw", "len", "log_len", "inv_len"]
+    assert resolve_feature_names(["MW", "mw", "len"]) == ["mw", "len"]
+    assert resolve_feature_names(None) == [] and resolve_feature_names(["none"]) == []
+    with pytest.raises(ValueError):
+        resolve_feature_names(["not_a_feature"])
+
+    smiles = ["CCO", "c1ccccc1"]
+    f = molecule_features(smiles, ["len", "log_len", "inv_len"], n_tokens=[5, 8])
+    assert f.shape == (2, 3)
+    assert f[0, 0] == pytest.approx(5 / 32)
+    assert f[1, 1] == pytest.approx(math.log1p(8) / 4)
+    assert f[1, 2] == pytest.approx(32 / 8)
+
+    mask = torch.tensor([[True, True, True, False], [True, True, True, True]])
+    tf = token_features(smiles, ["len"], mask)
+    assert tf.shape == (7, 1)
+    assert tf[:3].eq(3 / 32).all() and tf[3:].eq(4 / 32).all()
+    grid = token_feature_grid(smiles, ["len"], mask)
+    assert grid.shape == (2, 4, 1)
+    # pads carry the molecule's value; the length itself still ignores them
+    assert grid[0].eq(3 / 32).all()

@@ -113,6 +113,10 @@ class CLTConfig:
     dead_threshold_tokens: int = 10_000_000
     # False -> PLT baseline (per-layer transcoder; only W_dec^{l->l} exists).
     cross_layer: bool = True
+    # Per-molecule scalars handed to the decoder as free, always-on channels
+    # (never gated by TopK): any of mw, log_mw, len, log_len, inv_len, n_chars,
+    # heavy, logp, tpsa, rings. Empty = plain CLT. See molcircuits.data.features.
+    inject_features: list[str] = field(default_factory=list)
     # Init: W_dec^{l->l'} = (W_enc^l)^T, then unit-normalise each decoder vector.
     tied_init: bool = True
     normalize_decoder_init: bool = True
@@ -138,6 +142,9 @@ class CLTConfig:
             self.d_latent = int(self.expansion_factor) * int(self.d_model)
         if self.k_aux is None:
             self.k_aux = int(self.d_model) // 2
+        from .data.features import resolve_feature_names
+
+        self.inject_features = resolve_feature_names(self.inject_features)
         return self
 
 

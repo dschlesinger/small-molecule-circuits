@@ -16,6 +16,10 @@
 #          --override clt.expansion_factor=10 \
 #          --override train.out_dir=out/clt_wd0_x10
 #
+#  A different config goes through the environment:
+#      CONFIG=configs/chemberta_clt_inject_x4.yaml \
+#          qsub -V -N clt_inject_x4 scripts/qsub_train_clt.sh
+#
 #  Check on it with:  qstat -u $USER       Kill it with:  qdel <JOB_ID>
 #  Logs land in:      logs/<JOB_NAME>.<JOB_ID>.log
 #
@@ -75,7 +79,7 @@ set -euo pipefail
 # from the repo needs no edit here. Override by exporting REPO_DIR first.
 REPO_DIR="${REPO_DIR:-${SGE_O_WORKDIR:-$PWD}}"
 VENV="${VENV:-${REPO_DIR}/.venv}"
-CONFIG="configs/chemberta_clt.yaml"
+CONFIG="${CONFIG:-configs/chemberta_clt.yaml}"   # export CONFIG=... to change it
 EXTRA_OVERRIDES=()        # e.g. (--override train.steps=100000)
 
 # Anything you type after the script name on the qsub command line is appended

@@ -24,6 +24,7 @@ __all__ = [
     "explained_variance",
     "l0",
     "dead_latent_stats",
+    "injected_feature_stats",
     "reconstruction_metrics",
     "loss_recovered",
     "cosine_similarity_per_layer",
@@ -115,3 +116,23 @@ def loss_recovered(
     if abs(denom) < eps:
         return float("nan")
     return float((ablated_loss - replaced_loss) / denom)
+
+
+def injected_feature_stats(clt: "CrossLayerTranscoder") -> dict[str, float]:
+    """Decoder norm of each injected feature, per layer and summed.
+
+    Every ``W_inject`` vector starts at exactly zero, so a norm that stays near
+    zero means the transcoder found the feature useless, and a growing norm
+    means it is leaning on it instead of spending latents on it.
+    """
+    n_inject = int(getattr(clt, "n_inject", 0))
+    if n_inject == 0:
+        return {}
+    norms = clt.injected_norms()  # [L, n_inject]
+    out: dict[str, float] = {}
+    for f, name in enumerate(clt.inject_features):
+        col = norms[:, f]
+        out[f"inject/{name}"] = float(col.norm())
+        for l in range(norms.shape[0]):
+            out[f"inject/{name}/layer{l}"] = float(col[l])
+    return out

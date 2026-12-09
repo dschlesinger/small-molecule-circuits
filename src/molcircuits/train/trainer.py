@@ -176,9 +176,9 @@ class Trainer:
                 print(f"[warn] torch.compile failed ({exc}); continuing eagerly")
 
     # ------------------------------------------------------------------ steps
-    def _forward_loss(self, x: torch.Tensor, y: torch.Tensor):
+    def _forward_loss(self, x: torch.Tensor, y: torch.Tensor, u: torch.Tensor | None = None):
         clt = self.clt
-        out = clt(x)
+        out = clt(x, inject=u) if u is not None else clt(x)
         return out, clt_loss(
             clt,
             y=y,
@@ -196,6 +196,16 @@ class Trainer:
         batch = self.buffer.next_batch()
         x = batch.x.to(self.device, non_blocking=True)
         y = batch.y.to(self.device, non_blocking=True)
+        u = getattr(batch, "inject", None)
+        if u is not None:
+            u = u.to(self.device, non_blocking=True)
+        elif self._raw_clt().n_inject:
+            raise RuntimeError(
+                "the transcoder expects injected features "
+                f"({', '.join(self._raw_clt().inject_features)}) but the activation "
+                "source produced none; build the buffer with inject_features="
+                "cfg.clt.inject_features"
+            )
 
         lr = lr_at_step(self.state.step, cfg.train)
         for g in self.opt.param_groups:
@@ -204,9 +214,9 @@ class Trainer:
         self.opt.zero_grad(set_to_none=True)
         if self.use_amp:
             with torch.autocast(device_type=self.device.type, dtype=self.amp_dtype):
-                out, loss = self._forward_loss(x, y)
+                out, loss = self._forward_loss(x, y, u)
         else:
-            out, loss = self._forward_loss(x, y)
+            out, loss = self._forward_loss(x, y, u)
 
         if self._grad_scaler is not None:
             self._grad_scaler.scale(loss.total).backward()
@@ -235,6 +245,7 @@ class Trainer:
         )
         rec.update(M.reconstruction_metrics(out.yhat.detach(), y, out.acts.detach()))
         rec.update(M.dead_latent_stats(self._raw_clt(), cfg.clt.dead_threshold_tokens))
+        rec.update(M.injected_feature_stats(self._raw_clt()))
         if hasattr(self.buffer, "stats"):
             rec.update(self.buffer.stats())
         return rec
@@ -248,7 +259,12 @@ class Trainer:
         print(
             f"[train] {'CLT' if cfg.clt.cross_layer else 'PLT'} "
             f"L={self.clt.n_layers} d_model={self.clt.d_model} d_latent={self.clt.d_latent} "
-            f"k={self.clt.k} params={self._raw_clt().num_parameters():,} device={self.device}",
+            f"k={self.clt.k} params={self._raw_clt().num_parameters():,} device={self.device}"
+            + (
+                f" inject={'+'.join(self._raw_clt().inject_features)}"
+                if self._raw_clt().n_inject
+                else ""
+            ),
             flush=True,
         )
         try:
@@ -351,6 +367,7 @@ def build_everything(cfg: Config, model: HookedFoundationModel | None = None):
         out_device=device,
         out_dtype="float32",
         max_length=cfg.model.max_length,
+        inject_features=cfg.clt.inject_features,
         seed=cfg.data.seed,
     )
     trainer = Trainer(cfg, clt, buffer, model=model)

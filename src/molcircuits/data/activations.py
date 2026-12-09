@@ -22,17 +22,27 @@ from typing import Iterable, Iterator, Sequence
 import torch
 
 from ..models.base import HookedFoundationModel, resolve_dtype
+from .features import resolve_feature_names, token_features
 
 __all__ = ["ActivationBatch", "ActivationBuffer", "ShardedActivationSource"]
 
 
 class ActivationBatch(tuple):
-    """``(x, y)`` token batch, each ``[L, N, d]``."""
+    """``(x, y)`` token batch, each ``[L, N, d]``, plus optional ``inject``.
 
-    __slots__ = ()
+    ``inject`` is ``[N, n_feat]`` per-token values of the injected molecule
+    features (``None`` when none are configured). It is deliberately *not* part
+    of the tuple unpacking, so ``x, y = batch`` keeps working.
+    """
 
-    def __new__(cls, x: torch.Tensor, y: torch.Tensor) -> "ActivationBatch":
-        return super().__new__(cls, (x, y))
+    # NB: no __slots__ -- a tuple subclass cannot have a non-empty one.
+
+    def __new__(
+        cls, x: torch.Tensor, y: torch.Tensor, inject: torch.Tensor | None = None
+    ) -> "ActivationBatch":
+        obj = super().__new__(cls, (x, y))
+        obj._inject = inject
+        return obj
 
     @property
     def x(self) -> torch.Tensor:
@@ -41,6 +51,10 @@ class ActivationBatch(tuple):
     @property
     def y(self) -> torch.Tensor:
         return self[1]
+
+    @property
+    def inject(self) -> torch.Tensor | None:
+        return self._inject
 
 
 class ActivationBuffer:
@@ -75,6 +89,7 @@ class ActivationBuffer:
         out_dtype: str | torch.dtype = "float32",
         max_length: int | None = None,
         keep_special_tokens: bool = True,
+        inject_features: Sequence[str] | None = None,
         seed: int = 0,
     ) -> None:
         self.model = model
@@ -89,6 +104,7 @@ class ActivationBuffer:
         self.out_dtype = resolve_dtype(out_dtype)
         self.max_length = max_length
         self.keep_special_tokens = keep_special_tokens
+        self.inject_features = resolve_feature_names(inject_features)
         self.generator = torch.Generator(device="cpu").manual_seed(int(seed))
 
         self.n_layers = model.n_layers
@@ -96,6 +112,7 @@ class ActivationBuffer:
 
         self._x: torch.Tensor | None = None  # [L, n, d]
         self._y: torch.Tensor | None = None
+        self._u: torch.Tensor | None = None  # [n, n_feat] injected features
         self._pos = 0  # read cursor into the shuffled pool
         self.tokens_served = 0
         self.sequences_seen = 0
@@ -123,10 +140,13 @@ class ActivationBuffer:
         return out
 
     @torch.no_grad()
-    def _collect(self, target_tokens: int) -> tuple[torch.Tensor, torch.Tensor] | None:
+    def _collect(
+        self, target_tokens: int
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None] | None:
         """Run the frozen model until ``target_tokens`` non-pad tokens are gathered."""
         xs: list[torch.Tensor] = []
         ys: list[torch.Tensor] = []
+        us: list[torch.Tensor] = []
         got = 0
         while got < target_tokens:
             seqs = self._next_sequences(self.batch_size)
@@ -142,22 +162,34 @@ class ActivationBuffer:
                 continue
             xs.append(x.to(device=self.device, dtype=self.dtype))
             ys.append(y.to(device=self.device, dtype=self.dtype))
+            if self.inject_features:
+                # Same flattening order as flat_tokens(), so row i of u belongs
+                # to the molecule that produced token i.
+                u = token_features(seqs, self.inject_features, io.mask.cpu())
+                if u.shape[0] != x.shape[1]:
+                    raise RuntimeError(
+                        f"injected features gave {u.shape[0]} rows for "
+                        f"{x.shape[1]} tokens"
+                    )
+                us.append(u.to(device=self.device, dtype=self.dtype))
             got += x.shape[1]
             self.sequences_seen += len(seqs)
         if not xs:
             return None
-        return torch.cat(xs, dim=1), torch.cat(ys, dim=1)
+        u_cat = torch.cat(us, dim=0) if us else None
+        return torch.cat(xs, dim=1), torch.cat(ys, dim=1), u_cat
 
     def refill(self, force: bool = False) -> None:
         """Top the pool back up to capacity and reshuffle."""
-        keep_x, keep_y = None, None
+        keep_x, keep_y, keep_u = None, None, None
         if self._x is not None and self._pos < self._x.shape[1]:
             keep_x = self._x[:, self._pos :]
             keep_y = self._y[:, self._pos :]
+            keep_u = self._u[self._pos :] if self._u is not None else None
         have = 0 if keep_x is None else keep_x.shape[1]
         need = max(0, self.buffer_tokens - have)
         if need == 0 and not force:
-            self._x, self._y, self._pos = keep_x, keep_y, 0
+            self._x, self._y, self._u, self._pos = keep_x, keep_y, keep_u, 0
             self._shuffle()
             return
 
@@ -165,12 +197,17 @@ class ActivationBuffer:
         if fresh is None and keep_x is None:
             raise StopIteration("SMILES source exhausted and the activation pool is empty")
         if fresh is None:
-            self._x, self._y = keep_x, keep_y
+            self._x, self._y, self._u = keep_x, keep_y, keep_u
         elif keep_x is None:
-            self._x, self._y = fresh
+            self._x, self._y, self._u = fresh
         else:
             self._x = torch.cat([keep_x, fresh[0]], dim=1)
             self._y = torch.cat([keep_y, fresh[1]], dim=1)
+            self._u = (
+                torch.cat([keep_u, fresh[2]], dim=0)
+                if (keep_u is not None and fresh[2] is not None)
+                else None
+            )
         self._pos = 0
         self._shuffle()
 
@@ -182,6 +219,8 @@ class ActivationBuffer:
         perm = perm.to(self._x.device)
         self._x = self._x.index_select(1, perm)
         self._y = self._y.index_select(1, perm)
+        if self._u is not None:
+            self._u = self._u.index_select(0, perm)
 
     # ------------------------------------------------------------------ output
     def next_batch(self, n: int | None = None) -> ActivationBatch:
@@ -202,12 +241,15 @@ class ActivationBuffer:
         sl = slice(self._pos, self._pos + n)
         x = self._x[:, sl]
         y = self._y[:, sl]
+        u = self._u[sl] if self._u is not None else None
         self._pos += n
         self.tokens_served += n
         dev = self.out_device
         x = x.to(device=dev, dtype=self.out_dtype) if dev else x.to(dtype=self.out_dtype)
         y = y.to(device=dev, dtype=self.out_dtype) if dev else y.to(dtype=self.out_dtype)
-        return ActivationBatch(x, y)
+        if u is not None:
+            u = u.to(device=dev, dtype=self.out_dtype) if dev else u.to(dtype=self.out_dtype)
+        return ActivationBatch(x, y, u)
 
     def __iter__(self) -> Iterator[ActivationBatch]:
         while True:
