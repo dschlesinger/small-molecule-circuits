@@ -220,7 +220,7 @@ const RUNS = [
 ];
 const cache = {};
 let D = null, BIN = null, SEED = null, SEL = 0, FILTERED = [], HOVER = null;
-let SHOWEDGE = true;
+let SHOWEDGE = true, SHOWREAD = true;
 
 const $ = s => document.querySelector(s);
 const fmt = (v,n=3) => (v===null||v===undefined||Number.isNaN(v)) ? "–" : (+v).toFixed(n);
@@ -560,7 +560,7 @@ function buildGraph(i) {
   }
 
   // node -> output edges, thickest last so they sit on top
-  const byMag = nodes.slice().sort((a,b) => Math.abs(a.w) - Math.abs(b.w));
+  const byMag = SHOWREAD ? nodes.slice().sort((a,b) => Math.abs(a.w) - Math.abs(b.w)) : [];
   for (const n of byMag) {
     const sx = x(n.t), sy = yLayer(n.nd.layer);
     const t = Math.abs(n.w)/maxW;
@@ -690,8 +690,9 @@ function render() {
       <div class="legend">
         <span><span class="sw" style="background:var(--pos)"></span>raises ${esc(D.target)}</span>
         <span><span class="sw" style="background:var(--neg)"></span>lowers it</span>
-        <span>curved = latent &rarr; readout</span>
-        <label class="edgetog"><input type="checkbox" id="edgetog" checked>
+        <label class="edgetog"><input type="checkbox" id="readtog"${SHOWREAD ? " checked" : ""}>
+          curved = latent &rarr; readout</label>
+        <label class="edgetog"><input type="checkbox" id="edgetog"${SHOWEDGE ? " checked" : ""}>
           dashed = latent &rarr; latent, measured under frozen attention</label>
       </div>
       <p class="note">Mean-pooling is linear, so a latent's contribution splits <em>exactly</em>
@@ -743,11 +744,15 @@ function render() {
   wireGraph(); wireEdgeToggle();
 }
 
+/* The toggles live inside the re-rendered card, so each render makes new
+   ones; their checked state comes from SHOWEDGE / SHOWREAD in the template. */
 function wireEdgeToggle() {
-  const el = $("#edgetog");
-  if (!el || el._wired) return;
-  el._wired = true;
-  el.addEventListener("change", () => { SHOWEDGE = el.checked; render(); });
+  const on = (id, set) => {
+    const el = $(id);
+    if (el) el.addEventListener("change", () => { set(el.checked); render(); });
+  };
+  on("#edgetog", v => SHOWEDGE = v);
+  on("#readtog", v => SHOWREAD = v);
 }
 function wireGraph() {
   const tip = $("#tip");
