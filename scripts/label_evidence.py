@@ -49,6 +49,28 @@ def top_counts(vals, k=6):
     return [[str(u[i]), int(c[i]), round(float(c[i] / tot), 3)] for i in o]
 
 
+def hit_rates(sym_all, fire_mask, avail, k=8):
+    """What fraction of each token type actually fires this latent.
+
+    ``top_tokens`` gives the composition of a latent's firings, which is the
+    wrong statistic to write a label from: a token that is merely common will
+    take a large share of firings without the latent preferring it at all.
+    L0 #581 fires on 99.2% of every 'N' but only 16.0% of every '=', yet because
+    '=' is twice as common in SMILES those '=' firings are 26% of its activity.
+    Reading that 26% as evidence yields a label with recall 0.98 and precision
+    0.42. The hit rate is the denominator that prevents it.
+    """
+    out = []
+    for t in np.unique(sym_all[avail]):
+        m = (sym_all == t) & avail
+        n = int(m.sum())
+        if n < 50:
+            continue
+        out.append([str(t), round(float(fire_mask[m].mean()), 3), n])
+    out.sort(key=lambda r: -r[1])
+    return out[:k]
+
+
 def main(argv=None):
     args = parse_args(argv)
     ctx = build(args.run, args.data)
@@ -121,6 +143,8 @@ def main(argv=None):
     for key_, n in sorted(meta.items()):
         u = n["u"]
         f = fire_u == u
+        fire_tok = np.zeros(ctx["T"], dtype=bool)
+        fire_tok[fire_tokix[f]] = True
         fd, ft = f & DER[fire_tokix], f & TST[fire_tokix]
         if not fd.any():
             continue
@@ -141,7 +165,8 @@ def main(argv=None):
             "evidence_from": "train+select",
             "fires_on_tokens": int(fd.sum()),
             "fires_on_frac_of_molecules": round(float(n.get("fires_frac") or 0), 3),
-            "top_tokens": top_counts(sym[ix]),
+            "top_tokens_share_of_firings": top_counts(sym[ix]),
+            "hit_rate_per_token": hit_rates(sym, fire_tok, DER),
             "top_prev_token": top_counts(ctx["prev"][ix], 4),
             "top_next_token": top_counts(ctx["nxt"][ix], 4),
             "median_position": int(np.median(ctx["pos_t"][ix])),

@@ -577,24 +577,29 @@
     "test_recall": 0.9004
    },
    "L0#1504": {
-    "label": "the tokens '#', '='",
+    "label": "the tokens '#', '=', 'N'",
     "kind": "context",
     "seeds": "234",
-    "confidence": "low",
-    "test_f1": 0.45,
-    "derive_f1": 0.452,
-    "test_precision": 0.5154,
-    "test_recall": 0.3991
+    "confidence": "medium",
+    "test_f1": 0.491,
+    "test_precision": 0.463,
+    "test_recall": 0.522,
+    "superseded": {
+     "label": "the tokens '#', '='",
+     "kind": "context",
+     "test_f1": 0.45
+    },
+    "revised_from_edges": true,
+    "revision_reason": "'N' fires 0.351 of all N tokens, above the 0.225 break-even set by the old F1 of 0.450, so adding it lifts recall 0.399 -> 0.522 at similar precision. 'C' stays out: it carries 28% of firings but hits only 0.135."
    },
    "L2#147": {
-    "label": "a C that owns a double bond, written 'C(=' or 'C1='",
+    "label": "a C that owns a double bond, written 'C(=' or 'C1=', or any S",
     "kind": "context",
     "seeds": "01234",
     "confidence": "medium",
-    "test_f1": 0.789,
-    "derive_f1": 0.781,
-    "test_precision": 0.9952,
-    "test_recall": 0.6542,
+    "test_f1": 0.796,
+    "test_precision": 0.936,
+    "test_recall": 0.693,
     "note": {
      "title": "This feature partly tracks SMILES spelling, not just chemistry",
      "body": [
@@ -658,7 +663,14 @@
        "The same caution applies to every <code>context</code> label in this circuit: they are all string patterns, and none has been tested against a re-spelling."
       ]
      ]
-    }
+    },
+    "superseded": {
+     "label": "a C that owns a double bond, written 'C(=' or 'C1='",
+     "kind": "context",
+     "test_f1": 0.789
+    },
+    "revised_from_edges": true,
+    "revision_reason": "'S' fires 0.520 of all S tokens, above the 0.395 break-even set by the old F1 of 0.789. Chemically the sulfonyl 'S(=O)(=O)' is the same owns-a-double-bond motif; the thioether S that do not fire are the rest."
    },
    "L0#985": {
     "label": "token index 7",
