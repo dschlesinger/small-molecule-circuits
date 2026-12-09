@@ -208,8 +208,18 @@ clt:
   inject_features: [mw, len, log_len, inv_len]
 ```
 
-`configs/chemberta_clt_inject_x4.yaml` is the x4 run with injection on, to be
-compared against `out/clt_aux_x4` (same seed, same data order, same budget).
+Three paired configs ship with this:
+
+| config | expansion | injected |
+|---|---|---|
+| `chemberta_clt_inject_x4.yaml` | 4 | `mw len log_len inv_len` |
+| `chemberta_clt_x2.yaml` | 2 | none (control) |
+| `chemberta_clt_inject_x2.yaml` | 2 | `mw len log_len inv_len` |
+
+The x4 injected run is compared against the existing `out/clt_aux_x4`; the x2
+pair is self-contained, differing only in `clt.inject_features`. x2 halves the
+latent budget on purpose: the tighter the bank, the more a latent spent on
+length costs, so that is where injection should show up most clearly.
 
 The features are recomputed at eval time from SMILES, so `ReplacementModel` and
 the sequential `LatentReplacementRunner` need the molecules passed in
@@ -464,7 +474,8 @@ Then add a script in `scripts/` that loads a checkpoint with
 
 ```
 configs/      chemberta_clt.yaml, chemberta_plt.yaml, smoke_cpu.yaml,
-              chemberta_clt_inject_x4.yaml
+              chemberta_clt_inject_x4.yaml, chemberta_clt_x2.yaml,
+              chemberta_clt_inject_x2.yaml
 scripts/      train_clt.py, extract_activations.py, train_probe.py,
               label_latents.py, find_circuits.py, download_smiles.py,
               qsub_train_clt.sh, qsub_extract.sh, qsub_find_circuits.sh
