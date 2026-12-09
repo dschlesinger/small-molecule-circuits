@@ -120,9 +120,11 @@
   .tokg.pin text{fill:var(--accent);font-weight:700}
   tr.tokhl td{background:#eaf1fb}
   .infob{margin-left:7px;width:15px;height:15px;line-height:13px;padding:0;
-    border-radius:50%;border:1px solid #d08a3c;background:#fdf3e6;color:#8a4b14;
+    border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--faint);
     font:italic 700 10px/13px Georgia,serif;cursor:pointer;vertical-align:1px}
-  .infob:hover{background:#f6e2c6}
+  .infob:hover{background:#f1f3f6;color:var(--ink)}
+  .infob.warn{border-color:#d08a3c;background:#fdf3e6;color:#8a4b14}
+  .infob.warn:hover{background:#f6e2c6}
   #noteback{position:fixed;inset:0;background:rgba(20,22,26,.34);display:none;
     z-index:60;align-items:flex-start;justify-content:center;padding:5vh 16px}
   #noteback.on{display:flex}
@@ -143,6 +145,16 @@
   #noteclose{float:right;border:1px solid var(--line);background:#fff;cursor:pointer;
     border-radius:6px;width:26px;height:26px;color:var(--faint);font-size:15px;line-height:1}
   #noteclose:hover{background:#f4f6f8;color:var(--ink)}
+  .chartrow{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:4px 0 2px}
+  .chartrow figure{margin:0}
+  .chartrow figcaption{font:11px var(--mono);color:var(--faint);margin:0 0 3px}
+  .chartrow svg{display:block;border:1px solid var(--line2);border-radius:6px;
+    background:var(--sub)}
+  .chartnote{font-size:11.5px !important;color:var(--faint) !important;
+    line-height:1.55 !important;margin:9px 0 14px !important}
+  table.statt{margin:0 0 4px}
+  table.statt td:first-child{color:var(--faint);width:46%}
+  table.statt td:not(:first-child){text-align:left;color:var(--ink)}
   tr.tokhl td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
   .mono{font-family:var(--mono)}
   .bar{position:relative;height:14px;background:var(--line2);border-radius:2px;min-width:80px}
@@ -459,7 +471,7 @@ function render() {
     const nd = t.nd, w = Math.abs(t.c)/maxAbs*50, col = t.c>=0?"var(--pos)":"var(--neg)";
     const left = t.c>=0 ? 50 : 50-w;
     const grp = nd.mlabel
-      ? `<span class="grp">${esc(nd.mlabel)}</span><span class="kind k-${esc(nd.mkind||'')}">${esc(nd.mkind||'')}</span>${nd.mf1!==undefined?`<span class="f1">test F1 ${nd.mf1.toFixed(2)}</span>`:''}${nd.mnote?`<button class="infob" data-note="${nd.u}" title="${esc(nd.mnote.title)}" aria-label="Why this label needs a caveat">i</button>`:''}`
+      ? `<span class="grp">${esc(nd.mlabel)}</span><span class="kind k-${esc(nd.mkind||'')}">${esc(nd.mkind||'')}</span>${nd.mf1!==undefined?`<span class="f1">test F1 ${nd.mf1.toFixed(2)}</span>`:''}<button class="infob${nd.mnote?' warn':''}" data-note="${nd.u}" title="${nd.mnote?esc(nd.mnote.title):'Contribution charts for this latent'}" aria-label="${nd.mnote?'Why this label needs a caveat':'Contribution charts'}">i</button>`
         + (nd.group ? `<span class="rdk">rdkit said: ${esc(nd.group)}</span>` : '')
       : (nd.group
           ? `<span class="rdk">rdkit: ${esc(nd.group)} ${fmt(nd.enrichment,1)}×</span>`
@@ -743,9 +755,104 @@ function applyHighlight(u, focus) {
   }
 }
 
-/** Render one latent's caveat note into the dialog. */
+
+/* ===================== per-latent charts in the note ===================== */
+/** Contribution of latent `nd` to each molecule's predicted pEC50.
+ *  Mean-pooling is linear, so this is exact: coef * (act - mean) / scale.
+ *  Unblinded molecules are excluded -- nothing is measured on them. */
+function latentContribs(nd) {
+  const split = D.seeds[SEED].split, sc = nd.scale || 1e-12;
+  const c = [], y = [];
+  for (let i = 0; i < D.molecules.length; i++) {
+    if (split[i] === 3) continue;
+    c.push(nd.coef * (D.acts[i][nd.u] - nd.mean) / sc);
+    y.push(D.molecules[i].y);
+  }
+  return {c, y};
+}
+const svgEsc = v => (Math.round(v * 100) / 100);
+/** Histogram of per-molecule contribution, bars coloured by sign. */
+function chartHist(c, W, H) {
+  const P = {l: 44, r: 10, t: 8, b: 30};
+  const lo = Math.min(...c), hi = Math.max(...c), NB = 28;
+  const w = (hi - lo) / NB || 1, bins = new Array(NB).fill(0);
+  for (const v of c) bins[Math.min(NB - 1, Math.max(0, Math.floor((v - lo) / w)))]++;
+  const mx = Math.max(...bins);
+  const x = v => P.l + (v - lo) / (hi - lo || 1) * (W - P.l - P.r);
+  const yy = n => H - P.b - n / mx * (H - P.t - P.b);
+  const bw = (W - P.l - P.r) / NB;
+  let out = "";
+  bins.forEach((n, i) => {
+    if (!n) return;
+    const x0 = P.l + i * bw, mid = lo + (i + 0.5) * w;
+    const col = mid >= 0 ? "var(--posl)" : "var(--negl)";
+    out += `<rect x="${svgEsc(x0 + 0.6)}" y="${svgEsc(yy(n))}" width="${svgEsc(bw - 1.2)}"
+      height="${svgEsc(H - P.b - yy(n))}" fill="${col}" rx="1.5"/>`;
+  });
+  out += `<line x1="${svgEsc(x(0))}" x2="${svgEsc(x(0))}" y1="${P.t}" y2="${H - P.b}"
+     stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3"/>`;
+  out += `<line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}"
+     stroke="var(--line)" stroke-width="1"/>`;
+  for (const v of [lo, 0, hi]) out +=
+    `<text x="${svgEsc(x(v))}" y="${H - P.b + 13}" font-size="9" fill="var(--faint)"
+      text-anchor="middle" font-family="var(--mono)">${v.toFixed(2)}</text>`;
+  out += `<text x="${P.l}" y="${P.t + 9}" font-size="9" fill="var(--faint)"
+     font-family="var(--mono)">${mx} molecules</text>`;
+  out += `<text x="${svgEsc((W + P.l) / 2)}" y="${H - 3}" font-size="9.5"
+     fill="var(--dim)" text-anchor="middle">contribution to predicted pEC50</text>`;
+  return out;
+}
+/** Contribution against actual potency, with the per-bin mean drawn over it. */
+function chartScatter(c, y, W, H) {
+  const P = {l: 44, r: 10, t: 8, b: 30};
+  const xlo = Math.min(...y), xhi = Math.max(...y);
+  const ylo = Math.min(...c), yhi = Math.max(...c);
+  const X = v => P.l + (v - xlo) / (xhi - xlo || 1) * (W - P.l - P.r);
+  const Y = v => H - P.b - (v - ylo) / (yhi - ylo || 1) * (H - P.t - P.b);
+  let out = `<line x1="${P.l}" x2="${W - P.r}" y1="${svgEsc(Y(0))}" y2="${svgEsc(Y(0))}"
+     stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3"/>`;
+  const step = Math.max(1, Math.floor(c.length / 1400));
+  for (let i = 0; i < c.length; i += step)
+    out += `<circle cx="${svgEsc(X(y[i]))}" cy="${svgEsc(Y(c[i]))}" r="1.5"
+       fill="var(--dim)" opacity=".22"/>`;
+  const NB = 10, bw = (xhi - xlo) / NB, sum = new Array(NB).fill(0), n = new Array(NB).fill(0);
+  for (let i = 0; i < c.length; i++) {
+    const b = Math.min(NB - 1, Math.max(0, Math.floor((y[i] - xlo) / bw)));
+    sum[b] += c[i]; n[b]++;
+  }
+  let path = "";
+  for (let b = 0; b < NB; b++) {
+    if (n[b] < 5) continue;
+    const px = X(xlo + (b + 0.5) * bw), py = Y(sum[b] / n[b]);
+    path += (path ? " L" : "M") + svgEsc(px) + " " + svgEsc(py);
+  }
+  out += `<path d="${path}" fill="none" stroke="var(--pos)" stroke-width="2"/>`;
+  // correlation between contribution and potency: the number the line is showing
+  const my = y.reduce((a, b) => a + b, 0) / y.length;
+  const mc = c.reduce((a, b) => a + b, 0) / c.length;
+  let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < c.length; i++) {
+    sxy += (y[i] - my) * (c[i] - mc); sxx += (y[i] - my) ** 2; syy += (c[i] - mc) ** 2;
+  }
+  const r = sxy / Math.sqrt(sxx * syy || 1);
+  out += `<line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}"
+     stroke="var(--line)" stroke-width="1"/>`;
+  for (const v of [xlo, (xlo + xhi) / 2, xhi]) out +=
+    `<text x="${svgEsc(X(v))}" y="${H - P.b + 13}" font-size="9" fill="var(--faint)"
+      text-anchor="middle" font-family="var(--mono)">${v.toFixed(1)}</text>`;
+  for (const v of [ylo, yhi]) out +=
+    `<text x="${P.l - 5}" y="${svgEsc(Y(v) + 3)}" font-size="9" fill="var(--faint)"
+      text-anchor="end" font-family="var(--mono)">${v.toFixed(2)}</text>`;
+  out += `<text x="${W - P.r}" y="${P.t + 9}" font-size="9" fill="var(--pos)"
+     text-anchor="end" font-family="var(--mono)">r = ${r.toFixed(2)}</text>`;
+  out += `<text x="${svgEsc((W + P.l) / 2)}" y="${H - 3}" font-size="9.5"
+     fill="var(--dim)" text-anchor="middle">actual pEC50</text>`;
+  return out;
+}
+
+/** Render one latent's charts, stats and any caveat note into the dialog. */
 function openNote(nd) {
-  const n = nd.mnote; if (!n) return;
+  const n = nd.mnote || null;
   const rows = b => b.map(([kind, v]) => {
     if (kind === "h") return `<h3>${esc(v)}</h3>`;
     if (kind === "p") return `<p>${v}</p>`;   // trusted: authored in labels_manual.json
@@ -753,13 +860,44 @@ function openNote(nd) {
       v.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
     return "";
   }).join("");
+  const {c, y} = latentContribs(nd);
+  const W = 288, H = 164;
+  const fires = D.molecules.length
+    ? (c.filter(v => Math.abs(v) > 1e-9).length / c.length) : 0;
+  const mean = c.reduce((a, b) => a + b, 0) / (c.length || 1);
+  const absmax = Math.max(...c.map(Math.abs));
+  const charts =
+    `<div class="chartrow">
+       <figure><figcaption>Distribution of contribution</figcaption>
+         <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">${chartHist(c, W, H)}</svg></figure>
+       <figure><figcaption>Contribution vs potency</figcaption>
+         <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">${chartScatter(c, y, W, H)}</svg></figure>
+     </div>
+     <p class="chartnote">Contribution is exact, not attributed: mean-pooling is linear, so
+       each molecule's share is <code>coef &middot; (act &minus; mean) / scale</code>.
+       ${c.length.toLocaleString()} molecules (train, select and test). The
+       ${D.split_names && D.split_names[3] ? D.split_names[3] : "unblinded"} set is
+       excluded &mdash; nothing here is measured on it. Blue raises predicted pEC50,
+       red lowers it; the blue line is the mean contribution per potency bin.</p>`;
+  const statline =
+    `<table class="statt"><tbody>
+      <tr><td>label</td><td>${nd.mlabel ? esc(nd.mlabel) : "&ndash;"}</td></tr>
+      <tr><td>test F1</td><td>${nd.mf1 !== undefined ? nd.mf1.toFixed(2) : "&ndash;"}</td></tr>
+      <tr><td>probe coefficient</td><td>${fmt(nd.coef, 4)}</td></tr>
+      <tr><td>mean contribution</td><td>${fmt(mean, 4)}</td></tr>
+      <tr><td>largest contribution</td><td>${fmt(absmax, 3)}</td></tr>
+      <tr><td>fires on</td><td>${(fires * 100).toFixed(1)}% of molecules</td></tr>
+     </tbody></table>`;
   $("#note").innerHTML =
     `<button id="noteclose" aria-label="Close">&times;</button>`
-    + `<h2>${esc(n.title)}</h2>`
+    + `<h2>${n ? esc(n.title) : `L${nd.layer} #${nd.latent}`}</h2>`
     + `<p class="sub">L${nd.layer} #${nd.latent}`
     + `${nd.mf1 !== undefined ? ` &middot; test F1 ${nd.mf1.toFixed(2)}` : ""}`
-    + `${nd.seedsin ? ` &middot; seeds ${esc(nd.seedsin)}` : ""}</p>`
-    + rows(n.body);
+    + `${nd.seedsin ? ` &middot; seeds ${esc(nd.seedsin)}` : ""}`
+    + ` &middot; ${esc((RUNS.find(r => r.id === $("#run").value) || {}).label
+                                  || $("#run").value)} &middot; seed ${esc(SEED)}</p>`
+    + charts + statline
+    + (n ? rows(n.body) : "");
   $("#noteback").classList.add("on");
   $("#noteclose").onclick = closeNote;
 }
