@@ -91,6 +91,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     p.add_argument("--smiles-column", default=None)
     p.add_argument(
+        "--extra-csv",
+        default=None,
+        help="append a held-out molecule set to the molecule list, tagged with "
+        "--extra-tag. These molecules take no part in the scaffold split and no "
+        "part in fitting the probe; their latent activations are computed so "
+        "they can be inspected, and nothing else about them is measured.",
+    )
+    p.add_argument("--extra-tag", default="unblinded")
+    p.add_argument("--extra-smiles-column", default="SMILES")
+    p.add_argument("--extra-name-column", default="Molecule_Name")
+    p.add_argument(
         "--split-tag",
         default=None,
         help="mark every molecule with this split name instead of the per-seed "
@@ -290,7 +301,33 @@ def main(argv: list[str] | None = None) -> int:
     L, F = clt.n_layers, clt.d_latent
 
     smiles, y = fc.read_pxr_csv(csv_path, smiles_col, target_col)
-    print(f"[viz] {len(smiles)} molecules")
+    n_fit = len(smiles)
+    print(f"[viz] {n_fit} molecules")
+
+    # Held-out molecules are appended *after* the fitted ones so that every
+    # index below n_fit keeps its meaning: the scaffold split, the probe fit and
+    # every score are computed over smiles[:n_fit] only. The extra molecules
+    # exist in this export so a human can look at the circuit firing on data it
+    # has never seen; nothing is fitted or scored on them.
+    extra_names: list[str] = []
+    if args.extra_csv:
+        import csv as _csv2
+
+        with open(args.extra_csv, newline="", encoding="utf-8") as fh:
+            xrows = list(_csv2.DictReader(fh))
+        xs = [r[args.extra_smiles_column].strip() for r in xrows]
+        xy = [float(r[target_col]) for r in xrows]
+        extra_names = [r.get(args.extra_name_column, "") for r in xrows]
+        dup = set(xs) & set(smiles)
+        if dup:
+            raise SystemExit(
+                f"--extra-csv shares {len(dup)} SMILES with the fitted set; it is "
+                "meant to be disjoint held-out data"
+            )
+        smiles = list(smiles) + xs
+        y = np.concatenate([np.asarray(y), np.asarray(xy)])
+        print(f"[viz] + {len(xs)} held-out molecules tagged '{args.extra_tag}' "
+              f"(excluded from the split and the probe fit)")
 
     union: list[tuple[int, int]] = []
     seen: set[tuple[int, int]] = set()
@@ -337,6 +374,9 @@ def main(argv: list[str] | None = None) -> int:
             vocab = None
 
     names = read_names(csv_path, smiles_col, args.name_column)
+    if extra_names:
+        for sm, nm in zip(smiles[n_fit:], extra_names):
+            names.setdefault(sm, nm)
 
     seeds: dict[str, dict] = {}
     for run_name, r in runs:
@@ -344,7 +384,7 @@ def main(argv: list[str] | None = None) -> int:
         lat = [(int(l), int(i)) for l, i in r["circuit"]["latents"]]
         idx = np.asarray([col_of[k] for k in lat], dtype=np.int64)
         tr, se, te, _ = fc.scaffold_split(
-            smiles,
+            smiles[:n_fit],
             select_frac=r["split"].get("select_frac", 0.17),
             test_frac=r["split"].get("test_frac", 0.2),
             seed=seed,
@@ -360,6 +400,7 @@ def main(argv: list[str] | None = None) -> int:
         split = np.zeros(len(smiles), dtype=np.int8)
         split[se] = 1
         split[te] = 2
+        split[n_fit:] = 3  # held-out, never fitted and never scored
 
         labels = {(int(x["layer"]), int(x["latent"])): x for x in r["labels"]}
         nodes = []
@@ -430,6 +471,9 @@ def main(argv: list[str] | None = None) -> int:
         "edges": edges,
         "vocab": vocab,
         "binary": layout,
+        "n_fit": n_fit,
+        "split_names": ["train", "select", "test"]
+        + ([args.extra_tag] if args.extra_csv else []),
         "molecules": [
             {"s": s, "y": round(float(v), 4), "n": names.get(s, "")}
             for s, v in zip(smiles, y)

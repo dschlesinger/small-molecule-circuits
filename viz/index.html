@@ -45,7 +45,13 @@
     color:var(--faint);margin-left:4px}
   .tag.te{color:var(--pos);border-color:var(--posl)}
   .tag.ub{color:#8a4b14;border-color:#e4c49a;background:#fdf3e6}
-  #ubnote{display:none;margin:0 0 10px;padding:9px 11px;border-radius:7px;
+  .splitf{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;
+    margin:0 0 8px;padding:7px 9px;border:1px solid var(--line);border-radius:7px}
+  .splitf .lbl{margin:0}
+  .splitf label{display:flex;align-items:center;gap:4px;font-size:11px;
+    color:var(--ink);cursor:pointer;user-select:none}
+  .splitf input{margin:0;cursor:pointer}
+  #ubnote{display:block;margin:0 0 10px;padding:9px 11px;border-radius:7px;
     background:#fdf3e6;border:1px solid #e4c49a;color:#6b3d12;font-size:11.5px;
     line-height:1.5}
   #ubnote b{color:#8a4b14}
@@ -148,12 +154,19 @@
       <div><label class="lbl" for="q">Search</label>
         <input id="q" type="search" placeholder="name or SMILES" autocomplete="off"></div>
     </div>
-    <div id="ubnote"><b>Held out.</b> These 513 molecules are the challenge's
-      own unblinded test set. They were never used to train the model, discover
-      the circuits, or derive any label &mdash; zero overlap with the 4,139
-      training molecules. No statistic on this page was computed from them.
-      The <b>test F1</b> beside each label comes from the separate 828-molecule
-      scaffold test split. Judge the labels here by eye.</div>
+    <div class="splitf" id="splitf">
+      <span class="lbl">Show</span>
+      <label><input type="checkbox" data-sp="0" checked> train</label>
+      <label><input type="checkbox" data-sp="1" checked> select</label>
+      <label><input type="checkbox" data-sp="2" checked> test</label>
+      <label><input type="checkbox" data-sp="3" checked> unblinded</label>
+    </div>
+    <div id="ubnote"><b>Held out.</b> The 513 <b>unblinded</b> molecules are the
+      challenge's own test set &mdash; zero overlap with the 4,139 fitted ones.
+      They took no part in training the model, discovering the circuits, or
+      deriving any label, and nothing on this page is scored on them. The
+      <b>test F1</b> beside each label comes from the 828-molecule scaffold test
+      split. Judge the labels on the unblinded rows by eye.</div>
     <div class="list" id="list"></div>
   </aside>
   <main><div id="body" class="loading">Loading circuit data&hellip;</div></main>
@@ -164,8 +177,7 @@
 "use strict";
 const RUNS = [
   {id:"aux_x10", label:"aux x10 (3840 latents/layer)"},
-  {id:"aux_x4",  label:"aux x4 (1536 latents/layer)"},
-  {id:"unblind_x10", label:"unblinded challenge set (513 held-out)"}
+  {id:"aux_x4",  label:"aux x4 (1536 latents/layer)"}
 ];
 const cache = {};
 let D = null, BIN = null, SEED = null, SEL = 0, FILTERED = [], HOVER = null;
@@ -213,7 +225,9 @@ function predict(i) {
 function buildList() {
   const q = $("#q").value.trim().toLowerCase(), sort = $("#sort").value;
   const split = D.seeds[SEED].split;
-  let idx = D.molecules.map((m,i) => i);
+  const want = new Set([...document.querySelectorAll("#splitf input:checked")]
+                       .map(c => +c.dataset.sp));
+  let idx = D.molecules.map((m,i) => i).filter(i => want.has(split[i]));
   if (q) idx = idx.filter(i => {
     const m = D.molecules[i];
     return (m.n && m.n.toLowerCase().includes(q)) || m.s.toLowerCase().includes(q);
@@ -595,10 +609,17 @@ function highlight(u, focus) {
 }
 
 /* ===================== loading ===================== */
+function paintSplitFilter() {
+  const split = D.seeds[SEED].split, names = D.split_names || ["train","select","test"];
+  const n = {}; split.forEach(v => n[v] = (n[v]||0) + 1);
+  document.querySelectorAll("#splitf label").forEach(l => {
+    const sp = +l.querySelector("input").dataset.sp;
+    l.style.display = n[sp] ? "flex" : "none";
+    l.lastChild.nodeValue = ` ${names[sp] || sp} (${n[sp]||0})`;
+  });
+  $("#ubnote").style.display = n[3] ? "block" : "none";
+}
 async function loadRun(id) {
-  const ub = id.startsWith("unblind");
-  document.body.classList.toggle("unblinded", ub);
-  $("#ubnote").style.display = ub ? "block" : "none";
   if (!cache[id]) {
     $("#body").className = "loading";
     $("#body").textContent = "Loading " + id + " …";
@@ -637,14 +658,21 @@ async function loadRun(id) {
     `<option value="${s}">seed ${s} — ${D.seeds[s].nodes.length} latents</option>`).join("");
   $("#brandsub").textContent =
     `${D.molecules.length} molecules · ${D.n_seeds} seeds · ${D.latents.length} distinct latents`;
-  SEL = 0; buildList(); render();
+  SEL = 0; paintSplitFilter(); buildList(); render();
 }
 function init() {
   $("#run").innerHTML = RUNS.map(r => `<option value="${r.id}">${r.label}</option>`).join("");
   $("#run").onchange = e => loadRun(e.target.value).catch(showErr);
-  $("#seed").onchange = e => { SEED = e.target.value; buildList(); render(); };
+  $("#seed").onchange = e => { SEED = e.target.value; paintSplitFilter(); buildList(); render(); };
   $("#sort").onchange = buildList;
   $("#q").oninput = buildList;
+  document.querySelectorAll("#splitf input").forEach(c => {
+    c.onchange = () => {
+      // never leave every box unticked: the list would read as "no molecules"
+      if (!document.querySelector("#splitf input:checked")) c.checked = true;
+      buildList();
+    };
+  });
   document.addEventListener("keydown", e => {
     if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
     const p = FILTERED.indexOf(SEL);
