@@ -48,6 +48,7 @@
   .splitf{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;
     margin:0 0 8px;padding:7px 9px;border:1px solid var(--line);border-radius:7px}
   .splitf .lbl{margin:0}
+  td.dim,.mono.dim{color:var(--faint)}
   .splitf label{display:flex;align-items:center;gap:4px;font-size:11px;
     color:var(--ink);cursor:pointer;user-select:none}
   .splitf input{margin:0;cursor:pointer}
@@ -504,8 +505,13 @@ function render() {
           <tr><td>latents</td><td class="r mono">${terms.length}</td></tr>
           <tr><td>per layer</td><td class="r mono">[${s.per_layer.join(", ")}]</td></tr>
           ${s.scores ? `
-          <tr><td>test ${esc(D.metric)}</td><td class="r mono">${fmt(s.scores.circuit_test)}</td></tr>
-          <tr><td>full probe</td><td class="r mono">${fmt(s.scores.full_test)}</td></tr>` : `
+          <tr><td>circuit, test Spearman</td><td class="r mono">${fmt(s.scores.circuit_test)}</td></tr>
+          <tr><td>circuit, test r&sup2;</td><td class="r mono">${fmt(s.scores.circuit_r2)}</td></tr>
+          <tr><td>circuit, test RMSE</td><td class="r mono">${fmt(s.scores.circuit_rmse)}</td></tr>
+          <tr><td class="dim">full probe (11520 feat)</td>
+              <td class="r mono dim">${fmt(s.scores.full_test)} &middot; r&sup2; ${fmt(s.scores.full_r2)}</td></tr>
+          <tr><td class="dim">final-layer hidden (384)</td>
+              <td class="r mono dim">${fmt(s.scores.hidden_test)} &middot; r&sup2; ${fmt(s.scores.hidden_r2)}</td></tr>` : `
           <tr><td>held-out set</td><td class="r mono">not scored</td></tr>`}
           <tr><td style="border:none">intercept</td><td class="r mono" style="border:none">${fmt(s.intercept,3)}</td></tr>
         </tbody></table>

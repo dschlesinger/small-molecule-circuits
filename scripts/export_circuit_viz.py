@@ -428,6 +428,16 @@ def main(argv: list[str] | None = None) -> int:
                     "primary", r["circuit"]["scores_on_select"].get("spearman")),
                 "full_test": r["probes"]["latents_all"].get(
                     "primary", r["probes"]["latents_all"].get("spearman")),
+                # Spearman alone says only that the ranking is roughly right.
+                # r2 and rmse say how far off the predicted pEC50 actually is,
+                # and they are a good deal less flattering, so carry them too.
+                "circuit_r2": r["circuit"]["scores"].get("r2"),
+                "circuit_rmse": r["circuit"]["scores"].get("rmse"),
+                "circuit_pearson": r["circuit"]["scores"].get("pearson"),
+                "full_r2": r["probes"]["latents_all"].get("r2"),
+                "full_rmse": r["probes"]["latents_all"].get("rmse"),
+                "hidden_test": r["probes"]["hidden_final_layer"].get("spearman"),
+                "hidden_r2": r["probes"]["hidden_final_layer"].get("r2"),
             },
             "verification": {
                 "propagated_spearman": r["verification"]["propagated"]["spearman"],
