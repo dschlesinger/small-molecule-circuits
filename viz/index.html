@@ -200,9 +200,9 @@
     </div>
     <div class="splitf" id="splitf">
       <span class="lbl">Show</span>
-      <label><input type="checkbox" data-sp="0" checked> train</label>
-      <label><input type="checkbox" data-sp="1" checked> select</label>
-      <label><input type="checkbox" data-sp="2" checked> test</label>
+      <label><input type="checkbox" data-sp="0"> train</label>
+      <label><input type="checkbox" data-sp="1"> select</label>
+      <label><input type="checkbox" data-sp="2"> test</label>
       <label><input type="checkbox" data-sp="3" checked> unblinded</label>
     </div>
     <div class="list" id="list"></div>
@@ -215,8 +215,8 @@
 <script>
 "use strict";
 const RUNS = [
-  {id:"aux_x10", label:"aux x10 (3840 latents/layer)"},
-  {id:"aux_x4",  label:"aux x4 (1536 latents/layer)"}
+  {id:"aux_x4",  label:"aux x4 (1536 latents/layer)", seed:"2"},
+  {id:"aux_x10", label:"aux x10 (3840 latents/layer)"}
 ];
 const cache = {};
 let D = null, BIN = null, SEED = null, SEL = 0, FILTERED = [], HOVER = null;
@@ -1097,6 +1097,8 @@ function paintSplitFilter() {
     l.style.display = n[sp] ? "flex" : "none";
     l.lastChild.nodeValue = ` ${names[sp] || sp} (${n[sp]||0})`;
   });
+  const shown = [...document.querySelectorAll("#splitf input")].filter(c => n[+c.dataset.sp]);
+  if (!shown.some(c => c.checked)) shown.forEach(c => c.checked = true);
 }
 async function loadRun(id) {
   if (!cache[id]) {
@@ -1132,7 +1134,9 @@ async function loadRun(id) {
   }
   D = cache[id].d; BIN = cache[id].bin;
   const seeds = Object.keys(D.seeds).sort((a,b) => +a - +b);
-  SEED = seeds[0];
+  // Each run opens on its default seed when it has one (x4: seed 2).
+  const want = (RUNS.find(r => r.id === id) || {}).seed;
+  SEED = seeds.includes(want) ? want : seeds[0];
   // Mark the seeds whose propagated-ablation check failed, so a circuit whose
   // attributions do not survive perturbation is flagged before it is read.
   $("#seed").innerHTML = seeds.map(s => {
@@ -1141,9 +1145,12 @@ async function loadRun(id) {
     return `<option value="${s}">seed ${s} — ${D.seeds[s].nodes.length} latents`
          + `${bad ? "  ⚠ failed verification" : ""}</option>`;
   }).join("");
+  $("#seed").value = SEED;
   $("#brandsub").textContent =
     `${D.molecules.length} molecules · ${D.n_seeds} seeds · ${D.latents.length} distinct latents`;
-  SEL = 0; paintSplitFilter(); buildList(); render();
+  SEL = 0; paintSplitFilter(); buildList();
+  if (FILTERED.length && !FILTERED.includes(SEL)) { SEL = FILTERED[0]; buildList(); }
+  render();
 }
 function init() {
   $("#run").innerHTML = RUNS.map(r => `<option value="${r.id}">${r.label}</option>`).join("");
