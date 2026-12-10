@@ -24,7 +24,7 @@
 #$ -N zinc_families
 #$ -l h_rt=12:00:00
 #$ -l gpus=1
-#$ -l gpu_c=7.0
+#$ -l gpu_c=7.5                    # torch cu13x has no sm_70 (V100) kernels
 #$ -l gpu_memory=16G
 #$ -pe omp 8                       # RDKit SMARTS matching is CPU-bound
 #$ -j y

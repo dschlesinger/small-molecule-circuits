@@ -51,7 +51,7 @@
 #$ -N clt_chemberta                # job name
 #$ -l h_rt=24:00:00                # wall clock limit (hh:mm:ss)
 #$ -l gpus=1                       # number of GPUs
-#$ -l gpu_c=7.0                    # minimum GPU compute capability
+#$ -l gpu_c=7.5                    # minimum GPU compute capability
 #$ -l gpu_memory=32G               # minimum GPU memory
 #$ -pe omp 4                       # CPU cores (data loading / tokenization)
 #$ -cwd                            # run in, and resolve -o against, the submit dir

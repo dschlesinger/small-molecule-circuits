@@ -21,7 +21,7 @@
 #$ -N clt_extract
 #$ -l h_rt=12:00:00
 #$ -l gpus=1
-#$ -l gpu_c=7.0
+#$ -l gpu_c=7.5                    # torch cu13x has no sm_70 (V100) kernels
 #$ -l gpu_memory=16G               # extraction needs far less GPU RAM than training
 #$ -pe omp 8                       # tokenization and numpy writes are CPU-bound
 #$ -j y
