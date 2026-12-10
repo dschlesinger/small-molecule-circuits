@@ -307,6 +307,40 @@ def stream_pass(args, model, runs, n_pos):
     return seen, pos_count, tok_count
 
 
+_STREAM_FIELDS = ("s_fires", "s_pos", "s_tok", "s_act_sum", "s_act_max")
+
+
+def cached_stream_pass(args, model, runs, n_pos, names):
+    """The stream pass is the long one (~30 min for 5M on an L40S) and depends on
+    nothing the later passes change, so keep its counters and reuse them when the
+    same checkpoints, corpus, sample and binning are asked for again."""
+    key = {
+        "ckpt": {n: os.path.abspath(CKPT[n]) for n in names},
+        "ckpt_bytes": {n: os.path.getsize(CKPT[n]) for n in names},
+        "n_stream": args.n_stream, "stream_seed": args.stream_seed,
+        "hf_name": args.hf_name, "smiles_file": args.smiles_file,
+        "smiles_column": args.smiles_column, "n_pos": n_pos,
+    }
+    path = os.path.join(args.out, "stream_cache.pt")
+    if args.n_stream > 0 and os.path.exists(path):
+        blob = torch.load(path, map_location=args.device, weights_only=False)
+        if blob.get("key") == key:
+            for r in runs:
+                for f in _STREAM_FIELDS:
+                    getattr(r, f).copy_(blob["runs"][r.name][f])
+            print(f"[stream] reused {path} ({blob['seen']:,} molecules)")
+            return blob["seen"], blob["pos_count"], blob["tok_count"]
+        print(f"[stream] {path} is for different inputs -- recomputing")
+    seen, pos_count, tok_count = stream_pass(args, model, runs, n_pos)
+    if seen > 0:
+        torch.save({
+            "key": key, "seen": seen, "pos_count": pos_count, "tok_count": tok_count,
+            "runs": {r.name: {f: getattr(r, f) for f in _STREAM_FIELDS} for r in runs},
+        }, path)
+        print(f"[stream] cached counters to {path}")
+    return seen, pos_count, tok_count
+
+
 # ======================================================================================
 # pass 2 -- family scoring with RDKit
 # ======================================================================================
@@ -348,7 +382,7 @@ def score_pass(args, model, runs, families, n_pos, tokenizer):
         # per-token family bit vector, built molecule by molecule
         n_tok = len(ids_cpu)
         fam_bits = np.zeros(n_tok, dtype=np.int64)   # bitmask over families
-        fam_mat = np.zeros((n_tok, G), dtype=np.float32)
+        fam_mat = np.zeros((n_tok, G), dtype=np.int64)  # index_add_ into int64 c_fam
         good = np.zeros(n_tok, dtype=bool)
 
         starts = np.searchsorted(mol_cpu, np.arange(len(batch)), side="left")
@@ -384,7 +418,7 @@ def score_pass(args, model, runs, families, n_pos, tokenizer):
                 bits = 0
                 for gi in range(G):
                     if ai in in_g[gi]:
-                        fam_mat[t, gi] = 1.0
+                        fam_mat[t, gi] = 1
                         bits |= 1 << gi
                 fam_bits[t] = bits
             kept += 1
@@ -398,7 +432,7 @@ def score_pass(args, model, runs, families, n_pos, tokenizer):
         pb = pos[keep_t].clamp(max=n_pos - 1)
         maskhist.update(fam_bits[good].tolist())
 
-        fam_count += fam_t.sum(dim=0).to(torch.int64)
+        fam_count += fam_t.sum(dim=0)
         pos_count.index_add_(0, pb, torch.ones_like(pb))
         tok_count.index_add_(0, ids_k, torch.ones_like(ids_k))
 
@@ -714,14 +748,14 @@ def main(argv=None):
     print(f"scoring {names} against {len(families)} families, "
           f"vocab {V}, {n_pos} position bins")
 
-    stream_counts = stream_pass(args, model, runs, n_pos)
+    stream_counts = cached_stream_pass(args, model, runs, n_pos, names)
     scored = score_pass(args, model, runs, families, n_pos, tokenizer)
     if args.chain > 1:
         chain_pass(args, model, runs, scored, tokenizer, families)
 
     results, fam_count, fam_names = fit(args, runs, scored, stream_counts, tokenizer)
 
-    thin = [fam_names[i] for i, c in enumerate(fam_count.cpu().numpy())
+    thin = [fam_names[i] for i, c in enumerate(fam_count)
             if c < args.min_family_tokens]
     if thin:
         print(f"\nUNDER-POWERED families (<{args.min_family_tokens} positive tokens): {thin}")
@@ -751,7 +785,7 @@ def main(argv=None):
         "args": vars(args),
         "families": families,
         "family_token_counts": {g: int(c) for g, c in
-                                zip(fam_names, fam_count.cpu().numpy())},
+                                zip(fam_names, fam_count)},
         "under_powered_families": thin,
         "n_molecules_scored": scored["n_kept"],
         "dropped_parse": scored["dropped_parse"],
@@ -793,4 +827,22 @@ def _write_link(args, runs, scored):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Exit hard: the HF streaming reader leaves non-daemon threads behind, and an
+    # ordinary interpreter shutdown after an exception can hang on them (or abort
+    # in PyGILState_Release), which on the SCC holds the GPU until h_rt.
+    import traceback
+
+    try:
+        code = main() or 0
+    except SystemExit as e:
+        if isinstance(e.code, str):
+            print(e.code, file=sys.stderr)
+            code = 1
+        else:
+            code = e.code or 0
+    except BaseException:
+        traceback.print_exc()
+        code = 1
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
