@@ -41,6 +41,9 @@ OUT_DIR="${OUT_DIR:-${REPO_DIR}/out/zinc_families}"
 N_STREAM="${N_STREAM:-5000000}"
 N_SCORE="${N_SCORE:-50000}"
 RUNS="${RUNS:-aux_x10,aux_x4}"
+# Where training wrote them (train.out_dir). Override for a copy elsewhere.
+CKPT_X10="${CKPT_X10:-out/clt_aux_x10/ckpt_150000.pt}"
+CKPT_X4="${CKPT_X4:-out/clt_aux_x4/ckpt_150000.pt}"
 
 module load cuda/12.2
 cd "${REPO_DIR}"
@@ -63,12 +66,19 @@ export TOKENIZERS_PARALLELISM=false
 export OMP_NUM_THREADS="${NSLOTS:-8}"
 mkdir -p "${HF_HOME}"
 
-for CKPT in clt_aux_x10/clt_aux_x10/ckpt_150000.pt clt_aux_x4/ckpt_150000.pt; do
+CKPT_ARGS=()
+for RUN in ${RUNS//,/ }; do
+  case "${RUN}" in
+    aux_x10) CKPT="${CKPT_X10}" ;;
+    aux_x4)  CKPT="${CKPT_X4}" ;;
+    *) echo "unknown run: ${RUN}" >&2; exit 1 ;;
+  esac
   if [[ ! -s "${CKPT}" ]]; then
-    echo "missing or empty checkpoint: ${CKPT}" >&2
-    echo "(several checkpoints under clt_aux_x10/ are 0 bytes -- check before submitting)" >&2
+    echo "missing or empty checkpoint for ${RUN}: ${REPO_DIR}/${CKPT}" >&2
+    echo "set CKPT_X10 / CKPT_X4, e.g. qsub -v CKPT_X10=path/ckpt_150000.pt ..." >&2
     exit 1
   fi
+  CKPT_ARGS+=(--ckpt "${RUN}=${CKPT}")
 done
 
 echo "================================================================"
@@ -83,6 +93,7 @@ echo "================================================================"
 
 python scripts/zinc_family_scoring.py \
   --runs "${RUNS}" \
+  "${CKPT_ARGS[@]}" \
   --n-stream "${N_STREAM}" \
   --n-score "${N_SCORE}" \
   --families all \

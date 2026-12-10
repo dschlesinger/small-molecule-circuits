@@ -85,9 +85,11 @@ from molcircuits.eval.latent_labels import FUNCTIONAL_GROUPS  # noqa: E402
 from molcircuits.models.registry import build_model  # noqa: E402
 from molcircuits.train.trainer import load_clt_from_checkpoint  # noqa: E402
 
+#: Where training writes them (``train.out_dir`` in each run's config). A local
+#: copy laid out differently is pointed at with ``--ckpt NAME=PATH``.
 CKPT = {
-    "aux_x10": "clt_aux_x10/clt_aux_x10/ckpt_150000.pt",
-    "aux_x4": "clt_aux_x4/ckpt_150000.pt",
+    "aux_x10": "out/clt_aux_x10/ckpt_150000.pt",
+    "aux_x4": "out/clt_aux_x4/ckpt_150000.pt",
 }
 
 #: Families beyond the functional groups: coarse atom-identity and topology
@@ -123,6 +125,8 @@ def parse_args(argv=None):
     )
     p.add_argument("--runs", default="aux_x10,aux_x4",
                    help="comma-separated dictionaries to score in one model pass")
+    p.add_argument("--ckpt", action="append", default=[], metavar="NAME=PATH",
+                   help="override a run's checkpoint path (repeatable)")
     p.add_argument("--n-stream", type=int, default=5_000_000,
                    help="molecules for the no-RDKit statistics pass (0 to skip)")
     p.add_argument("--n-score", type=int, default=50_000,
@@ -683,6 +687,11 @@ def fit(args, runs, scored, stream_counts, tokenizer):
 # ======================================================================================
 def main(argv=None):
     args = parse_args(argv)
+    for spec in args.ckpt:
+        name, sep, path = spec.partition("=")
+        if not sep or name not in CKPT:
+            raise SystemExit(f"--ckpt wants NAME=PATH with NAME in {sorted(CKPT)}: {spec!r}")
+        CKPT[name] = path
     os.makedirs(args.out, exist_ok=True)
     names = [s.strip() for s in args.runs.split(",") if s.strip()]
     unknown = [n for n in names if n not in CKPT]
