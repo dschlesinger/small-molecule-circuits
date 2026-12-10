@@ -81,6 +81,8 @@
   svg.graph .nodeg circle{stroke:#fff;stroke-width:1.1}
   svg.graph .lanelbl{font:600 9.5px var(--mono);fill:var(--faint);letter-spacing:.06em}
   svg.graph .lane{stroke:var(--line2);stroke-width:1}
+  /* the injected-channel lane: not a model layer, so it is drawn dashed */
+  svg.graph .injlane{stroke-dasharray:4 3;opacity:.75}
   svg.graph .tok{font:11px var(--mono);fill:var(--dim);text-anchor:middle}
   svg.graph .tok.hot{fill:var(--ink);font-weight:700}
   svg.graph .tok.cur{fill:var(--pos);font-weight:700}
@@ -464,8 +466,22 @@ function drawStructure(smiles, toks) {
     if (!smi) smi = new SmiDrawer({width:520, height:400, padding:22,
       bondThickness:1.1, terminalCarbons:true, compactDrawing:false});
     smi.draw(smiles, "#structsvg", "light");
-    const verts = smi.drawer?.preprocessor?.graph?.vertices || [];
+    let verts = smi.drawer?.preprocessor?.graph?.vertices || [];
     const nAtomTok = ATOM_OF_TOKEN.filter(a => a >= 0).length;
+    if (verts.length !== nAtomTok) {
+      // smiles-drawer gives an explicit hydrogen inside a bracket atom its own
+      // vertex -- [C@@H] becomes C and H -- while the character-level tokenizer
+      // collapses the whole bracket to a single "C" token. That one-off left
+      // ATOM_POS empty and silently disabled highlighting on every stereocentre
+      // molecule: 456 of 4652 here. Dropping those hydrogens restores the
+      // one-atom-token-per-atom correspondence the mapping depends on.
+      // A standalone [H] atom is NOT affected: it is its own token, so the
+      // counts already agree and this branch never runs. If a molecule has both
+      // kinds the counts still disagree afterwards and highlighting stays off,
+      // which is the right answer -- better blank than pointing at the wrong atom.
+      const noH = verts.filter(v => !(v.value && v.value.element === "H"));
+      if (noH.length === nAtomTok) verts = noH;
+    }
     if (verts.length && verts.length === nAtomTok) {
       ATOM_POS = verts.map(v => ({x: v.position.x, y: v.position.y,
                                   el: v.value && v.value.element}));
@@ -563,16 +579,27 @@ function buildGraph(i) {
   const maxW = Math.max(...nodes.map(n => Math.abs(n.w)), 1e-12);
   const COL = Math.max(17, Math.min(26, Math.floor(1180 / T)));
   const PADL = 54, PADR = 16, TOP = 30, LANE = 74, BOT = 30;
-  const W = PADL + T*COL + PADR, H = TOP + D.n_layers*LANE + BOT + 26;
+  // The graph runs bottom-up: L0 at the bottom, the last layer at the top, the
+  // readout above that at outY. An injected channel is not a layer -- it feeds
+  // every layer's decode -- so it gets its own lane BELOW L0, upstream of
+  // everything. Mapping it by layer index would put it at row -1, above the
+  // readout and off the canvas, and its readout edge would then appear to leave
+  // the prediction node rather than arrive at it.
+  const hasInj = !!(D.inject_features || []).length
+                 && s.nodes.some(n => n.layer >= D.n_layers);
+  const nLanes = D.n_layers + (hasInj ? 1 : 0);
+  const row = l => (l >= D.n_layers) ? D.n_layers : (D.n_layers - 1 - l);
+  const W = PADL + T*COL + PADR, H = TOP + nLanes*LANE + BOT + 26;
   const x = t => PADL + t*COL + COL/2;
-  const yLayer = l => TOP + (D.n_layers - 1 - l)*LANE + LANE/2;
+  const yLayer = l => TOP + row(l)*LANE + LANE/2;
   const outX = PADL + T*COL/2, outY = 13;
 
   const parts = [];
-  for (let l = 0; l < D.n_layers; l++) {
-    const yy = yLayer(l);
-    parts.push(`<line class="lane" x1="${PADL-6}" y1="${yy}" x2="${W-PADR}" y2="${yy}"/>`);
-    parts.push(`<text class="lanelbl" x="4" y="${yy+3}">L${l}</text>`);
+  for (let l = 0; l < nLanes; l++) {
+    const inj = hasInj && l === D.n_layers;
+    const yy = yLayer(inj ? D.n_layers : l);
+    parts.push(`<line class="lane${inj ? " injlane" : ""}" x1="${PADL-6}" y1="${yy}" x2="${W-PADR}" y2="${yy}"/>`);
+    parts.push(`<text class="lanelbl" x="4" y="${yy+3}">${inj ? "inj" : "L" + l}</text>`);
   }
 
   // node -> output edges, thickest last so they sit on top
