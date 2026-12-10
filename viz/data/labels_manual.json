@@ -886,7 +886,14 @@
     "test_f1": 0.989,
     "derive_f1": 0.984,
     "test_precision": 0.9988,
-    "test_recall": 0.9787
+    "test_recall": 0.9787,
+    "superseded": [
+     {
+      "label": "every token at index 10-15",
+      "test_f1": 0.989,
+      "reason": "Median 13, IQR [11,14], 99.6% of molecules, about six firings each, matching the six-index window exactly; hit rates are flat at 0.13-0.20 across all token types. Incumbent F1 0.989 leaves no room for improvement. Kept."
+     }
+    ]
    },
    "L0#655": {
     "label": "token indices 14,15,38,39,121,122,145,146,156,157,158",
@@ -896,7 +903,14 @@
     "test_f1": 0.769,
     "derive_f1": 0.772,
     "test_precision": 0.9047,
-    "test_recall": 0.6694
+    "test_recall": 0.6694,
+    "superseded": [
+     {
+      "label": "tokens at a fixed index comb, mainly 14-15 and 38-39",
+      "test_f1": 0.769,
+      "reason": "The firing positions are bimodal - median 37 but IQR [15,39] - which no single contiguous range can capture, and the comb the search found pairs up two indices in each mode. Hit rates are near-uniform (0.11-0.16) across token types, confirming a position feature. Incumbent F1 0.769 kept."
+     }
+    ]
    },
    "L3#0": {
     "label": "injected feature 'mw' (always on, not a latent)",
@@ -916,7 +930,14 @@
     "test_f1": 0.342,
     "derive_f1": 0.344,
     "test_precision": 0.3595,
-    "test_recall": 0.3269
+    "test_recall": 0.3269,
+    "superseded": [
+     {
+      "label": "every token at index 9-18",
+      "test_f1": 0.342,
+      "reason": "This feature fires on about a fifth of all tokens, in 99.7% of molecules, with hit rates between 0.24 and 0.35 for every token type - broad bookkeeping rather than a described pattern, which is why the incumbent only reaches 0.342. The median position (27) and IQR [17,39] sit well outside the incumbent window, which is a genuine tension I could not resolve: widening or shifting the range trades precision for recall at roughly break-even, and an 'always' predicate scores about the same. Kept for lack of a demonstrably better predicate, with low confidence."
+     }
+    ]
    },
    "L0#1010": {
     "label": "every token at index 6-11",
@@ -926,7 +947,14 @@
     "test_f1": 0.989,
     "derive_f1": 0.986,
     "test_precision": 1.0,
-    "test_recall": 0.9777
+    "test_recall": 0.9777,
+    "superseded": [
+     {
+      "label": "every token at index 6-11",
+      "test_f1": 0.989,
+      "reason": "Median 9, IQR [7,10], fires in 100% of molecules about six times each - a six-index window; hit rates are flat at 0.13-0.24 with no token preference. Incumbent F1 0.989. Its only outgoing edge is a weak 0.058 into L1 #215, which does not challenge the positional reading. Kept."
+     }
+    ]
    },
    "L0#1334": {
     "label": "every token at index 18-20",
@@ -936,7 +964,14 @@
     "test_f1": 0.923,
     "derive_f1": 0.917,
     "test_precision": 1.0,
-    "test_recall": 0.8576
+    "test_recall": 0.8576,
+    "superseded": [
+     {
+      "label": "every token at index 18-20",
+      "test_f1": 0.923,
+      "reason": "Median 19, IQR [18,20] - an exact match to the incumbent window - and 98% of molecules fire about three times. Hit rates are flat (0.08-0.20) across token types. Incumbent F1 0.923; no edges; kept."
+     }
+    ]
    },
    "L0#347": {
     "label": "token index 12",
@@ -946,7 +981,14 @@
     "test_f1": 0.884,
     "derive_f1": 0.874,
     "test_precision": 1.0,
-    "test_recall": 0.7919
+    "test_recall": 0.7919,
+    "superseded": [
+     {
+      "label": "the token at index 12",
+      "test_f1": 0.884,
+      "reason": "Median 12 with IQR [12,12] and firing in 99.4% of molecules; the slight edge for 'O' and 'S' in hit rate is far too small to be the real variable. The 4237 firings for ~3300 molecules mean a few extra firings outside index 12, which is what keeps the incumbent F1 at 0.884 rather than near 1. No edges; kept."
+     }
+    ]
    },
    "L0#479": {
     "label": "every token at index 16-17",
@@ -956,7 +998,14 @@
     "test_f1": 0.971,
     "derive_f1": 0.963,
     "test_precision": 1.0,
-    "test_recall": 0.9429
+    "test_recall": 0.9429,
+    "superseded": [
+     {
+      "label": "every token at index 16 or 17",
+      "test_f1": 0.971,
+      "reason": "Median 17 with IQR [16,17], firing in 98% of molecules, and hit rates spread evenly between 0.05 and 0.09 across every token type - no chemical selectivity at all. Incumbent F1 0.971 is near the ceiling for a two-index window. Kept; the 'ester' rdkit guess has no support in the token statistics."
+     }
+    ]
    },
    "L3#1": {
     "label": "injected feature 'len' (always on, not a latent)",
@@ -976,7 +1025,14 @@
     "test_f1": 0.796,
     "derive_f1": 0.79,
     "test_precision": 0.9921,
-    "test_recall": 0.664
+    "test_recall": 0.664,
+    "superseded": [
+     {
+      "label": "the nitrogen character 'N'",
+      "test_f1": 0.796,
+      "reason": "Hit rate is 0.994 on 'N' and 'N' is 65% of firings; token_in 'N' reproduces the reported 0.796 exactly (pred 10384, TP 10324). The unexplained part is the other 32% of firings, 5000 '=' tokens (hit rate 0.217): their next-token budget rules out these being '=O', so they are '=C'/'=N'/'N=' bonds, but the evidence cannot say which, and every disjunct I could test sits near the break-even h > F1/2 = 0.40, so I kept the plain token label. Downstream it is re-represented almost unchanged as L2 #114 ('N', 75% of that feature's input), which is re-representation across layers rather than computation."
+     }
+    ]
    },
    "L0#405": {
     "label": "every token at index 33-42",
@@ -986,7 +1042,14 @@
     "test_f1": 0.785,
     "derive_f1": 0.776,
     "test_precision": 0.9999,
-    "test_recall": 0.6462
+    "test_recall": 0.6462,
+    "superseded": [
+     {
+      "label": "every token in the late stretch at index 33-42",
+      "test_f1": 0.785,
+      "reason": "Hit rates are led by the tokens that only occur late in a SMILES - ring digits '5' (0.70), '4' (0.56), '3' (0.46), '2' (0.40), ')' (0.39) and 'F' - which is the signature of a position window rather than of chemistry, and the incumbent window reaches F1 0.785. The 42740 firings exceed what a 10-wide window can hold, so it does fire outside it (median 39, IQR [35,44] sits slightly above the window), but widening the window to hi=52 adds tokens at a hit rate right at the F1/2 break-even, so it is not a clear win. It feeds L1 #457 and L2 #721, both of which are themselves driven mainly by the injected length channels, so this is late-position bookkeeping feeding size bookkeeping; kept."
+     }
+    ]
    },
    "L0#495": {
     "label": "every token at index 20-22",
@@ -996,7 +1059,14 @@
     "test_f1": 0.923,
     "derive_f1": 0.912,
     "test_precision": 0.9815,
-    "test_recall": 0.8714
+    "test_recall": 0.8714,
+    "superseded": [
+     {
+      "label": "every token at index 20-22",
+      "test_f1": 0.923,
+      "reason": "Median 21, IQR [20,22], 97% of molecules, about three firings per molecule - a clean three-index window. Hit rates are flat (0.07-0.11) across token types including 'F', 'O', 'N' and the ring digits, so there is no chemistry here. Incumbent F1 0.923 kept."
+     }
+    ]
    },
    "L0#1317": {
     "label": "every token at index 28-33",
@@ -1006,7 +1076,14 @@
     "test_f1": 0.902,
     "derive_f1": 0.893,
     "test_precision": 0.9991,
-    "test_recall": 0.8212
+    "test_recall": 0.8212,
+    "superseded": [
+     {
+      "label": "every token at index 28-33",
+      "test_f1": 0.902,
+      "reason": "Median 31, IQR [29,33], inside the incumbent window; fires in 94% of molecules because the shorter ones never reach index 28. The hit-rate ranking ('4', '5', 'B', '3', 'F') is the late-token ordering, not chemistry. Incumbent F1 0.902 kept."
+     }
+    ]
    },
    "L0#526": {
     "label": "token index 7",
@@ -1016,7 +1093,14 @@
     "test_f1": 0.995,
     "derive_f1": 0.993,
     "test_precision": 0.9988,
-    "test_recall": 0.9916
+    "test_recall": 0.9916,
+    "superseded": [
+     {
+      "label": "the token at index 7",
+      "test_f1": 0.995,
+      "reason": "Median 7 with IQR [7,7], firing in 99.7% of molecules and about once each; hit rates are uniformly low (0.02-0.04) across every token type because only one token per molecule is at index 7. Incumbent F1 0.995 is essentially the ceiling. Kept."
+     }
+    ]
    },
    "L0#953": {
     "label": "the token '='",
@@ -1026,7 +1110,14 @@
     "test_f1": 0.999,
     "derive_f1": 0.998,
     "test_precision": 1.0,
-    "test_recall": 0.9979
+    "test_recall": 0.9979,
+    "superseded": [
+     {
+      "label": "the double-bond character '='",
+      "test_f1": 0.999,
+      "reason": "This is as clean as a feature gets: hit rate 1.000 on all 23023 '=' tokens and 99.6% of its firings are '=', reproducing the reported F1 of 0.999 to three decimals. Its downstream list is itself the evidence that it is the token detector the rest of the circuit uses - it supplies 47% of L2 #1107 ('the token after ='), 39% of L2 #147 and 18% of L2 #721. Kept verbatim."
+     }
+    ]
    },
    "L0#483": {
     "label": "token indices 10,14,23,36,119",
@@ -1036,7 +1127,14 @@
     "test_f1": 0.743,
     "derive_f1": 0.743,
     "test_precision": 0.953,
-    "test_recall": 0.6085
+    "test_recall": 0.6085,
+    "superseded": [
+     {
+      "label": "tokens at the fixed index comb 10, 14, 23, 36, 119",
+      "test_f1": 0.743,
+      "reason": "Hit rates are almost uniform across token types (0.13-0.17), which is exactly what a position-only feature looks like, and the firings are spread with median 23 and IQR [14,36]. A contiguous range over that IQR would predict about four times as many tokens as actually fire, so the sparse comb the brute-force search found is the better fit and its 0.743 is hard to beat from this grammar. Kept."
+     }
+    ]
    },
    "L0#709": {
     "label": "every token at index 32-35",
@@ -1046,7 +1144,14 @@
     "test_f1": 0.743,
     "derive_f1": 0.732,
     "test_precision": 0.9543,
-    "test_recall": 0.6078
+    "test_recall": 0.6078,
+    "superseded": [
+     {
+      "label": "every token at index 32-35",
+      "test_f1": 0.743,
+      "reason": "Median 33 with IQR [32,35] matches the incumbent window exactly, and hit rates follow the late-token ordering ('4', 'F', '3', '=', ')') rather than any group. More firings (19022) than a four-index window can hold means some leakage outside, which is what holds the F1 at 0.743. Kept."
+     }
+    ]
    },
    "L0#1031": {
     "label": "'C' then 'C'",
@@ -1056,7 +1161,14 @@
     "test_f1": 0.708,
     "derive_f1": 0.711,
     "test_precision": 0.6666,
-    "test_recall": 0.7551
+    "test_recall": 0.7551,
+    "superseded": [
+     {
+      "label": "a carbon that comes directly after another carbon",
+      "test_f1": 0.708,
+      "reason": "98% of firings are 'C' and 78.5% of them have 'C' as the PREVIOUS token, while only 19.4% have 'C' as the next token, so the feature marks the second carbon of a C-C pair. Scoring both readings shows only the previous-token one can produce the reported 0.708 (the next-token reading gives about 0.18), so the incumbent phrase \"'C' then 'C'\" must mean prev-then-current; I kept the incumbent's meaning but wrote the direction explicitly rather than following the phrase-mapping convention, which would have inverted it. No edges to weigh."
+     }
+    ]
    },
    "L0#488": {
     "label": "token indices 4,5,6,7,166,167",
@@ -1066,7 +1178,14 @@
     "test_f1": 0.916,
     "derive_f1": 0.915,
     "test_precision": 0.9553,
-    "test_recall": 0.8794
+    "test_recall": 0.8794,
+    "superseded": [
+     {
+      "label": "tokens at the fixed index comb 4-7 (plus 166-167)",
+      "test_f1": 0.916,
+      "reason": "Median 6 with IQR [5,7] and firing in 100% of molecules; hit rates run 0.08-0.15 across all token types with no chemical structure. Roughly four firings per molecule matches the four early indices. Incumbent F1 0.916; no edges; kept."
+     }
+    ]
    },
    "L0#1391": {
     "label": "token indices 8,30,111,134,139,143,147",
@@ -1076,27 +1195,82 @@
     "test_f1": 0.647,
     "derive_f1": 0.651,
     "test_precision": 0.9981,
-    "test_recall": 0.4784
+    "test_recall": 0.4784,
+    "superseded": [
+     {
+      "label": "tokens at a fixed index comb, mostly 8 and 30",
+      "test_f1": 0.647,
+      "reason": "Firing positions are bimodal (median 30, IQR [8,38]) so no contiguous window fits, and hit rates are near-uniform at 0.09-0.14 across token types, confirming position rather than chemistry. The brute-force comb reaches 0.647 and I have no evidence pointing to a better index set. Kept."
+     }
+    ]
    },
    "L0#172": {
-    "label": "the token '='",
+    "label": "the '=' of a double bond that runs to a carbon, as in '=C'",
     "kind": "context",
     "seeds": "24",
-    "confidence": "low",
-    "test_f1": 0.342,
-    "derive_f1": 0.334,
-    "test_precision": 0.2378,
-    "test_recall": 0.6111
+    "confidence": "medium",
+    "test_f1": 0.436,
+    "derive_f1": 0.426,
+    "test_precision": 0.3389,
+    "test_recall": 0.6111,
+    "revised_from_edges": true,
+    "revision_reason": "Hit rate is highest on '=' (0.232) and '=' is 60% of firings, but only a quarter of all '=' fire, and 87% of all firings are followed by 'C' - more next-'C' firings than there are non-'=' firings, so essentially every firing '=' is an '=C' and the '=O'/'=N' bonds are skipped. Restricting the incumbent 'the token =' to '=' followed by 'C' cuts predicted from 23023 to 16093 while keeping at least 78% (realistically ~95%) of the true positives, so expected F1 rises from 0.342 to roughly 0.38-0.43 with the worst case level with the incumbent. No causal edges in or out, so nothing contradicts the token statistics; the 2726 'C' firings are left out because a 'C after =' disjunct has hit rate ~0.12, below the F1/2 threshold.",
+    "predicate": {
+     "op": "and",
+     "args": [
+      {
+       "op": "token_in",
+       "values": [
+        "="
+       ]
+      },
+      {
+       "op": "next_in",
+       "values": [
+        "C"
+       ]
+      }
+     ]
+    }
    },
    "L2#147": {
-    "label": "a C that owns a double bond, written 'C(=' or 'C1='",
-    "kind": "context",
+    "label": "a carbon or sulfur whose branch or ring position carries a double bond: 'C(=', 'C1=', 'S(='",
+    "kind": "chemical",
     "seeds": "1234",
     "confidence": "medium",
-    "test_f1": 0.775,
-    "derive_f1": 0.767,
-    "test_precision": 0.9952,
-    "test_recall": 0.6351
+    "test_f1": 0.787,
+    "derive_f1": 0.779,
+    "test_precision": 0.9957,
+    "test_recall": 0.6509,
+    "revised_from_edges": true,
+    "revision_reason": "82% of firings are followed by '(' or a ring digit and the highest hit rate in the whole pack is 'S' at 0.537 - sulfonyl 'S(=O)' - with 'C' at 0.208 while 'N' before the same contexts stays below 0.04, so the atom identity matters. Reconstructing the counts, this predicate predicts 10427 tokens at ~97% precision and reproduces the incumbent's 0.775 to three decimals, whereas restricting it to 'C' alone gives 0.745, so I kept the incumbent's meaning and wrote the ring digits and 'S' into it explicitly. Its inputs are the '=' detector L0 #953 (39%) and the 'N' detector L0 #1240 (12%), consistent with the label, but 21% comes from the injected mw and inv_len channels, so part of its drive is molecule size.",
+    "predicate": {
+     "op": "and",
+     "args": [
+      {
+       "op": "token_in",
+       "values": [
+        "C",
+        "S"
+       ]
+      },
+      {
+       "op": "next_in",
+       "values": [
+        "(",
+        "1",
+        "2",
+        "3"
+       ]
+      },
+      {
+       "op": "next2_in",
+       "values": [
+        "="
+       ]
+      }
+     ]
+    }
    },
    "L3#3": {
     "label": "injected feature 'inv_len' (always on, not a latent)",
@@ -1116,27 +1290,96 @@
     "test_f1": 0.892,
     "derive_f1": 0.894,
     "test_precision": 0.9429,
-    "test_recall": 0.8465
+    "test_recall": 0.8465,
+    "superseded": [
+     {
+      "label": "the atom that comes right after a double-bond sign",
+      "test_f1": 0.892,
+      "reason": "85% of firings have '=' as the previous token and the hit rates are exactly the atoms that follow a double bond - 'O' 0.44, 'C' 0.28, 'N' 0.25 - with everything else below 0.08; prev_in '=' predicts 23023 tokens for 21667 true positives, reproducing the reported 0.892 almost exactly (0.894). Constraining the token to C/O/N changes predicted by under 0.5% and is not worth the complexity. Its dominant input is L0 #953, the '=' detector, at 47%, which is exactly what the label implies - a one-position shift of the same information - though 16% comes from the injected len channel. Kept."
+     }
+    ]
    },
    "L1#215": {
-    "label": "the token right after '1'",
+    "label": "the '=' that comes directly after a ring-opening digit, as in 'C1='",
     "kind": "context",
     "seeds": "23",
-    "confidence": "low",
-    "test_f1": 0.537,
-    "derive_f1": 0.55,
-    "test_precision": 0.6026,
-    "test_recall": 0.4837
+    "confidence": "high",
+    "test_f1": 0.745,
+    "derive_f1": 0.755,
+    "test_precision": 0.8901,
+    "test_recall": 0.6401,
+    "revised_from_edges": true,
+    "revision_reason": "67% of firings are '=' (hit rate 0.268) and 91% of all firings have a ring digit '1', '2' or '3' as the previous token; counting the non-'=' firings shows that at least 5320 of the 6178 firing '=' must be digit-preceded, so the conjunction is much tighter than the incumbent's prev-only rule. That lifts predicted from 9951 to 6469 while keeping almost all true positives: F1 goes from 0.537 to a bounded 0.68-0.79. Two thirds of its causal input is the injected len and log_len channels, so molecule size gates it even though its token identity is unambiguous - I follow the token statistics here and flag the size dependence.",
+    "predicate": {
+     "op": "and",
+     "args": [
+      {
+       "op": "token_in",
+       "values": [
+        "="
+       ]
+      },
+      {
+       "op": "prev_in",
+       "values": [
+        "1",
+        "2",
+        "3"
+       ]
+      }
+     ]
+    }
    },
    "L1#234": {
-    "label": "a C with '=' two tokens later",
+    "label": "a carbon sitting directly next to a double bond",
     "kind": "context",
     "seeds": "2",
     "confidence": "low",
-    "test_f1": 0.308,
-    "derive_f1": 0.305,
-    "test_precision": 0.2852,
-    "test_recall": 0.334
+    "test_f1": 0.388,
+    "derive_f1": 0.384,
+    "test_precision": 0.3063,
+    "test_recall": 0.5304,
+    "revised_from_edges": true,
+    "revision_reason": "67% of firings are 'C' and 66% of all firings have '=' as either the previous (34%) or the next (32%) token, so the feature marks the carbons flanking a double bond rather than the incumbent's 'C with = two tokens later'; after subtracting the non-carbon firings at least 6437 of the 9269 carbon firings satisfy the new predicate, giving a floor of 0.34 against the incumbent 0.308 and an optimistic 0.48. The edges argue against reading much into it: 46% of its input is injected log_len plus inv_len and only 11% is the '=' detector L0 #953, and its hit rates on ring digits ('4' 0.15, '2' 0.10) track molecule size, so this is partly length bookkeeping wearing a chemical mask. Low confidence - this is the revision I would most readily give back.",
+    "predicate": {
+     "op": "or",
+     "args": [
+      {
+       "op": "and",
+       "args": [
+        {
+         "op": "token_in",
+         "values": [
+          "C"
+         ]
+        },
+        {
+         "op": "prev_in",
+         "values": [
+          "="
+         ]
+        }
+       ]
+      },
+      {
+       "op": "and",
+       "args": [
+        {
+         "op": "token_in",
+         "values": [
+          "C"
+         ]
+        },
+        {
+         "op": "next_in",
+         "values": [
+          "="
+         ]
+        }
+       ]
+      }
+     ]
+    }
    },
    "L0#269": {
     "label": "every token at index 3-4",
@@ -1146,7 +1389,14 @@
     "test_f1": 0.998,
     "derive_f1": 0.999,
     "test_precision": 1.0,
-    "test_recall": 0.997
+    "test_recall": 0.997,
+    "superseded": [
+     {
+      "label": "every token at index 3 or 4",
+      "test_f1": 0.998,
+      "reason": "Fires in every molecule, 6639 times for ~3300 molecules, i.e. exactly twice per molecule, and the test F1 of 0.998 confirms the two-index window. Hit rates are flat across token types (0.02-0.08), so nothing chemical is being tracked. Kept; the rdkit 'sulfonamide' guess is ignored as the known-noisy molecule-level signal it is."
+     }
+    ]
    },
    "L0#692": {
     "label": "every token at index 39-44",
@@ -1156,7 +1406,14 @@
     "test_f1": 0.916,
     "derive_f1": 0.91,
     "test_precision": 0.9646,
-    "test_recall": 0.8724
+    "test_recall": 0.8724,
+    "superseded": [
+     {
+      "label": "every token at index 39-44",
+      "test_f1": 0.916,
+      "reason": "Median 41, IQR [40,43], dead centre of the incumbent window; it fires in only 80% of molecules, exactly what a late window does when shorter molecules never reach index 39. Hit rates are led by 'F' and the ring digits because those are the tokens that appear late. Incumbent F1 0.916 kept."
+     }
+    ]
    },
    "L0#226": {
     "label": "token index 2",
@@ -1166,7 +1423,14 @@
     "test_f1": 0.954,
     "derive_f1": 0.957,
     "test_precision": 1.0,
-    "test_recall": 0.9129
+    "test_recall": 0.9129,
+    "superseded": [
+     {
+      "label": "the third token of every molecule",
+      "test_f1": 0.954,
+      "reason": "Median position 2 with an IQR of [2,2] and firing in 100% of molecules: this is a pure position detector, and the mild preference for '1', 'S' and '(' in the hit rates is just what sits at index 2 in these SMILES. Incumbent test F1 is 0.954, close to the ceiling for a one-index predicate, and there are no significant upstream or downstream edges to argue otherwise. Kept and transcribed as-is."
+     }
+    ]
    },
    "L0#1405": {
     "label": "every token at index 4-5",
@@ -1176,7 +1440,14 @@
     "test_f1": 0.831,
     "derive_f1": 0.821,
     "test_precision": 0.7385,
-    "test_recall": 0.9488
+    "test_recall": 0.9488,
+    "superseded": [
+     {
+      "label": "every token at index 4 or 5",
+      "test_f1": 0.831,
+      "reason": "Median 5 with IQR [4,5] and 93.5% of molecules firing about twice; hit rates sit between 0.03 and 0.06 for all token types, with no group standing out. Incumbent F1 0.831. Kept; the 'halide_Cl' rdkit guess is unsupported by any token statistic here."
+     }
+    ]
    },
    "L0#532": {
     "label": "every token at index 24-26",
@@ -1186,17 +1457,45 @@
     "test_f1": 0.835,
     "derive_f1": 0.837,
     "test_precision": 0.992,
-    "test_recall": 0.7206
+    "test_recall": 0.7206,
+    "superseded": [
+     {
+      "label": "every token at index 24-26",
+      "test_f1": 0.835,
+      "reason": "Median 25, IQR [24,26], 95% of molecules; the hit-rate ordering ('5', '3', '4', 'F') just reflects which tokens live in the middle-to-late part of a SMILES rather than any functional group. The 12775 firings slightly exceed a three-index window, which is why the incumbent sits at 0.835 rather than higher. Kept."
+     }
+    ]
    },
    "L2#721": {
-    "label": "'1' then '='",
+    "label": "the '=' that comes directly after a ring-opening digit",
     "kind": "context",
     "seeds": "1",
     "confidence": "low",
-    "test_f1": 0.323,
-    "derive_f1": 0.336,
-    "test_precision": 0.8961,
-    "test_recall": 0.197
+    "test_f1": 0.523,
+    "derive_f1": 0.53,
+    "test_precision": 0.8267,
+    "test_recall": 0.3823,
+    "revised_from_edges": true,
+    "revision_reason": "42% of firings are '=' (hit rate 0.261) and 40% of all firings follow a '1' or '2'; allocating the firings by token type shows at least 3214 and at most 5778 of the 6000 firing '=' are digit-preceded, so widening the incumbent's prev='1' to the ring digits gives a floor at about the incumbent's 0.323 and a midpoint near 0.43. The sister feature L1 #215 shows the same motif with much cleaner statistics, which is my main reason for believing it here. Edges are unhelpful: only 18% of its input is the '=' detector L0 #953 while 37% is the four injected size channels combined, so a large share of this feature is molecule size, and the remaining 43% of firings (carbons, mostly right after '=') are left unexplained by the label.",
+    "predicate": {
+     "op": "and",
+     "args": [
+      {
+       "op": "token_in",
+       "values": [
+        "="
+       ]
+      },
+      {
+       "op": "prev_in",
+       "values": [
+        "1",
+        "2",
+        "3"
+       ]
+      }
+     ]
+    }
    },
    "L2#114": {
     "label": "the token 'N'",
@@ -1206,7 +1505,14 @@
     "test_f1": 0.927,
     "derive_f1": 0.921,
     "test_precision": 1.0,
-    "test_recall": 0.8638
+    "test_recall": 0.8638,
+    "superseded": [
+     {
+      "label": "the nitrogen character 'N'",
+      "test_f1": 0.927,
+      "reason": "Hit rate is exactly 1.000 on all 10384 'N' tokens, which make up 85% of firings; token_in 'N' reproduces the reported 0.927 (my recomputation gives 0.921). Adding the 'O' firings would need a hit rate above F1/2 = 0.46 and 'O' is only 0.064, so the plain label is optimal. 75% of its input is L0 #1240, itself labelled 'N' - this is a nitrogen detector re-represented across layers rather than a feature that computes anything new, which is worth flagging."
+     }
+    ]
    },
    "L0#609": {
     "label": "every token at index 25-34",
@@ -1216,7 +1522,14 @@
     "test_f1": 0.737,
     "derive_f1": 0.734,
     "test_precision": 0.7715,
-    "test_recall": 0.7046
+    "test_recall": 0.7046,
+    "superseded": [
+     {
+      "label": "every token at index 25-34",
+      "test_f1": 0.737,
+      "reason": "Median 29 with IQR [26,33] sits squarely inside the incumbent window, and the hit-rate ordering is again the late-token one ('4', '3', 'F', '5', ')'), i.e. position not chemistry. The 33943 firings mean it also fires somewhat outside the window, which caps the incumbent at 0.737; no edge evidence to prefer a different window. Kept."
+     }
+    ]
    },
    "L1#457": {
     "label": "token 5+ into an unbroken atom/bond run",
@@ -1226,7 +1539,14 @@
     "test_f1": 0.445,
     "derive_f1": 0.439,
     "test_precision": 0.4163,
-    "test_recall": 0.4771
+    "test_recall": 0.4771,
+    "superseded": [
+     {
+      "label": "a token five or more steps into an unbroken run of atom and bond characters",
+      "test_f1": 0.445,
+      "reason": "98% of firings have an atom or bond token ('C' 0.62, '=' 0.29, 'O', 'N') immediately before them and none follow a bracket or digit, which is the run signature the incumbent names, and the flat hit rates (0.06-0.12 across types) rule out a token-identity label; I could not construct anything in this grammar that beats 0.445. The edges are the real story: 53% of its input comes from the injected len, log_len and mw channels and a further 7% from the late-position feature L0 #405, so 'deep into a run' is largely a proxy for 'deep into a long molecule' - bookkeeping, not chemistry. Kept, with the caveat that 22% of its firings are on '(' and ring digits, which the run predicate cannot express at all."
+     }
+    ]
    }
   },
   "inject_x2": {
@@ -1248,7 +1568,14 @@
     "test_f1": 0.97,
     "derive_f1": 0.967,
     "test_precision": 0.9991,
-    "test_recall": 0.9418
+    "test_recall": 0.9418,
+    "superseded": [
+     {
+      "label": "every token at index 9 through 18 of the SMILES string",
+      "test_f1": 0.97,
+      "reason": "Median position 14 with a very tight IQR [11,16] and hit rates that barely vary by token type (0.23-0.36 across -, B, (, N, S, O, F, =): a pure index window, and the incumbent already scores 0.970. Nothing in the token statistics can approach that (best token disjunction 0.341), so I transcribed it unchanged. Its one weak edge, 0.052 into L1 #137, is too small to say anything about."
+     }
+    ]
    },
    "L0#341": {
     "label": "every token at index 31-40",
@@ -1258,7 +1585,14 @@
     "test_f1": 0.649,
     "derive_f1": 0.641,
     "test_precision": 0.9027,
-    "test_recall": 0.5071
+    "test_recall": 0.5071,
+    "superseded": [
+     {
+      "label": "every token at index 31 through 40 of the SMILES string",
+      "test_f1": 0.649,
+      "reason": "Median position 35 with IQR [14,40]; the apparent token preferences (F 0.59, ring digits 4/5/3/2 at 0.44-0.52) are an artefact of where those characters live \u2014 high ring numbers and halogens only appear late in long molecules \u2014 not a chemical claim. The incumbent 0.649 beats any token disjunction I can build (0.391), and the wide IQR explains why the window predicate is only moderately good: the feature really tracks 'late in a long string'. Kept; no edges exist to argue otherwise."
+     }
+    ]
    },
    "L3#0": {
     "label": "injected feature 'mw' (always on, not a latent)",
@@ -1278,7 +1612,14 @@
     "test_f1": 0.756,
     "derive_f1": 0.751,
     "test_precision": 0.9141,
-    "test_recall": 0.6449
+    "test_recall": 0.6449,
+    "superseded": [
+     {
+      "label": "a scattered comb of token indices running from 8 out to 159",
+      "test_f1": 0.756,
+      "reason": "Hit rates are flat and low (0.098-0.125 across -, B, F, (, O, =, ), N) and only 53% of the firings are accounted for by the listed token types, which is what an index comb over a long tail looks like; the incumbent scores 0.756 versus 0.174 for the best token disjunction. I transcribed it unchanged. The indices past 100 can only match a handful of very long molecules, so most of the mass sits on 8, 12 and 34."
+     }
+    ]
    },
    "L0#588": {
     "label": "every token at index 15-22",
@@ -1288,7 +1629,14 @@
     "test_f1": 0.852,
     "derive_f1": 0.85,
     "test_precision": 0.9914,
-    "test_recall": 0.7469
+    "test_recall": 0.7469,
+    "superseded": [
+     {
+      "label": "every token at index 15 through 22 of the SMILES string",
+      "test_f1": 0.852,
+      "reason": "Median position 20 with a tight IQR [17,22] and hit rates spread evenly over all token types (0.24-0.39), the familiar positional signature; the incumbent's 0.852 is far beyond anything token-based (0.323). Kept verbatim. The 'alkene' rdkit guess is not supported \u2014 '=' is not even among the top hit rates."
+     }
+    ]
    },
    "L0#80": {
     "label": "every token at index 0-9",
@@ -1298,17 +1646,33 @@
     "test_f1": 0.858,
     "derive_f1": 0.857,
     "test_precision": 1.0,
-    "test_recall": 0.7513
+    "test_recall": 0.7513,
+    "superseded": [
+     {
+      "label": "every token in the first ten characters of the SMILES string",
+      "test_f1": 0.858,
+      "reason": "Median position 6 with IQR [3,10] and a hit rate that is high and near-uniform across every token type (0.29-0.50 for #, O, S, (, 1, N, C, =) \u2014 the token identity carries no information, only the index does. The best token-only predicate I can build from the hit rates reaches 0.484 against the incumbent's 0.858, so position is clearly the right frame and I kept it verbatim. No upstream or downstream edges, consistent with an early positional tag that nothing in the circuit reads."
+     }
+    ]
    },
    "L0#169": {
-    "label": "the token 'N'",
-    "kind": "context",
+    "label": "every nitrogen atom, plus roughly a third of the double-bond marks",
+    "kind": "chemical",
     "seeds": "01234",
-    "confidence": "medium",
-    "test_f1": 0.693,
-    "derive_f1": 0.685,
-    "test_precision": 0.9925,
-    "test_recall": 0.5323
+    "confidence": "high",
+    "test_f1": 0.713,
+    "derive_f1": 0.714,
+    "test_precision": 0.5653,
+    "test_recall": 0.9645,
+    "revised_from_edges": true,
+    "revision_reason": "The N hit rate is 0.995 \u2014 essentially every nitrogen in the corpus fires this \u2014 and '=' adds another 0.377, and since 0.377 > F1/2 the disjunction is a strict improvement: 0.715 by direct arithmetic on the hit rates versus the incumbent's 0.693 and my 0.685 reconstruction of it. I revised for that reason, though the gain is small and the label is now two claims rather than one. This is the only genuinely chemical feature in layer 0 and it is a hub: it feeds L2 #661, L2 #543, L1 #137, L2 #417 and L2 #266, i.e. every downstream double-bond context feature, so the '=' half of the predicate is doing real work rather than being noise.",
+    "predicate": {
+     "op": "token_in",
+     "values": [
+      "N",
+      "="
+     ]
+    }
    },
    "L0#531": {
     "label": "token indices 6,10,14,23,32,36,45,119,141",
@@ -1318,7 +1682,14 @@
     "test_f1": 0.874,
     "derive_f1": 0.876,
     "test_precision": 0.9291,
-    "test_recall": 0.8259
+    "test_recall": 0.8259,
+    "superseded": [
+     {
+      "label": "a scattered comb of token indices: 6, 10, 14, 23, 32, 36, 45, 119, 141",
+      "test_f1": 0.874,
+      "reason": "Hit rates are almost perfectly flat across token types (0.143-0.188 for O, (, ), F, =, C, B, -), which is the signature of an index-selected feature with no token preference whatever; the incumbent scores 0.874 and the best token disjunction only 0.277. I transcribed the comb unchanged. The irregular spacing suggests the brute-force search fitted individual high-density indices rather than a single period, so the label is honest but not mechanistically illuminating."
+     }
+    ]
    },
    "L3#1": {
     "label": "injected feature 'len' (always on, not a latent)",
@@ -1338,7 +1709,14 @@
     "test_f1": 0.899,
     "derive_f1": 0.901,
     "test_precision": 0.9724,
-    "test_recall": 0.8363
+    "test_recall": 0.8363,
+    "superseded": [
+     {
+      "label": "the atom written immediately after a double bond",
+      "test_f1": 0.899,
+      "reason": "83.9% of firings follow '=' and the hit rates reproduce the post-'=' atom distribution (O 0.536, C 0.285, N 0.252), giving 0.90 by direct reconstruction against the incumbent's 0.899, so I kept it unchanged. Worth flagging: 55.8% of its input comes from L1 #137, which carries the identical label, plus 0.207 from the injected len channel \u2014 this is re-representation of a layer-1 feature two layers up rather than new computation. I checked whether or-ing in the residual 16% of firings (mostly '=' tokens themselves, hit rate 0.085) helps and it does not, since 0.085 is far below F1/2."
+     }
+    ]
    },
    "L0#549": {
     "label": "every token at index 25-30",
@@ -1348,7 +1726,14 @@
     "test_f1": 0.497,
     "derive_f1": 0.496,
     "test_precision": 0.5436,
-    "test_recall": 0.4576
+    "test_recall": 0.4576,
+    "superseded": [
+     {
+      "label": "every token at index 25 through 30 of the SMILES string",
+      "test_f1": 0.497,
+      "reason": "Median position 26 but a very wide IQR [21,39], so the six-wide window captures only part of the mass \u2014 hence the incumbent's modest 0.497, which is still well above the best token disjunction (0.259). Hit rates are flat (0.137-0.201) across all token types, confirming there is no token story here. I kept the incumbent because a wider window would trade precision for recall with no way to tell which wins from the fields given."
+     }
+    ]
    },
    "L2#543": {
     "label": "a C that owns a double bond, written 'C(=' or 'C1='",
@@ -1358,7 +1743,14 @@
     "test_f1": 0.742,
     "derive_f1": 0.737,
     "test_precision": 0.9952,
-    "test_recall": 0.5921
+    "test_recall": 0.5921,
+    "superseded": [
+     {
+      "label": "a carbon or sulfur that carries a double bond, written 'C(=', 'C1=' or an S in a sulfonyl",
+      "test_f1": 0.742,
+      "reason": "The incumbent's 'C(=' / 'C1=' reading is supported: 74.7% of firings are C, and the next token is '(' 0.334 or a ring digit 1/2/3 at 0.232/0.154/0.061. I added two things. First, sulfur has a hit rate of 0.539 on 1142 tokens \u2014 more than half of all S atoms fire \u2014 and since 0.539 exceeds F1/2 (0.371) adding a disjoint token_in['S'] disjunct is a guaranteed improvement, to about 0.753; chemically this is the sulfonyl S(=O)(=O), the same 'atom that owns a double bond' concept, which also makes sense of the rdkit 'amide'/sulfonamide hints. Second I widened the ring digit to 1, 2 and 3 to match the next-token distribution. Upstream is L1 #137 at 0.437 and the injected mw at 0.214, so part of its drive is still molecule size."
+     }
+    ]
    },
    "L0#348": {
     "label": "token indices 5,6,7,166,167",
@@ -1368,7 +1760,14 @@
     "test_f1": 0.919,
     "derive_f1": 0.92,
     "test_precision": 0.9968,
-    "test_recall": 0.8523
+    "test_recall": 0.8523,
+    "superseded": [
+     {
+      "label": "the tokens at indices 5, 6, 7 and again at 166 and 167",
+      "test_f1": 0.919,
+      "reason": "Firings number 11660 over 3518 molecules, i.e. 3.3 per molecule, with median position 6 and IQR [5,7] \u2014 a three-wide index comb, and the hit rate is uniformly ~0.07-0.11 for every token type, which is exactly 3/43 of an average-length string. The incumbent scores 0.919 and nothing token-based comes close (0.158), so I transcribed it faithfully including the odd 166/167 tail. The 'sulfonamide' rdkit guess has no support in the token statistics."
+     }
+    ]
    },
    "L2#661": {
     "label": "the token right before '='",
@@ -1378,7 +1777,14 @@
     "test_f1": 0.885,
     "derive_f1": 0.88,
     "test_precision": 0.8123,
-    "test_recall": 0.9715
+    "test_recall": 0.9715,
+    "superseded": [
+     {
+      "label": "the character immediately before a double bond",
+      "test_f1": 0.885,
+      "reason": "97.3% of firings have '=' as the next token, and the hit rates are the pre-'=' slot distribution (ring digits 1/3/2 at 0.295/0.247/0.220, '(' 0.213, C 0.127); reconstructing from the counts gives 0.881 against the reported 0.885, so I transcribed it unchanged. It is the mirror of L1 #137 and L2 #417 and takes 31.2% of its input from L1 #137, so the three together are one double-bond context computation re-expressed in both directions. Another 38% of its input is injected size channels (mw 0.206, log_len 0.091, inv_len 0.087, len 0.063), which is a lot of molecule-size drive for a feature whose token statistics are this clean."
+     }
+    ]
    },
    "L0#482": {
     "label": "every token at index 24-33",
@@ -1388,7 +1794,14 @@
     "test_f1": 0.725,
     "derive_f1": 0.724,
     "test_precision": 0.7653,
-    "test_recall": 0.6882
+    "test_recall": 0.6882,
+    "superseded": [
+     {
+      "label": "every token at index 24 through 33 of the SMILES string",
+      "test_f1": 0.725,
+      "reason": "Median position 29, IQR [26,33], and the token-level hit rates (ring digits 4/3, F, ')' at 0.32-0.48) again just reflect which characters occur that late rather than any chemistry. The incumbent 0.725 far exceeds the best token disjunction (0.341), so I kept the window. Molecule coverage of 0.881 is the lowest in the set, which is simply the fraction of molecules that reach index 24 at all."
+     }
+    ]
    },
    "L0#232": {
     "label": "token 3+ into an unbroken atom/bond run",
@@ -1398,17 +1811,43 @@
     "test_f1": 0.586,
     "derive_f1": 0.587,
     "test_precision": 0.5304,
-    "test_recall": 0.6542
+    "test_recall": 0.6542,
+    "superseded": [
+     {
+      "label": "a token at least three deep inside an unbroken run of atom and bond characters",
+      "test_f1": 0.586,
+      "reason": "97% of firings are C or '=' (hit rates 0.371 and 0.207) and both neighbours are overwhelmingly atom/bond characters, which is the run-depth signature; plain token_in['C'] only reaches 0.505 against the incumbent 0.586. I kept the incumbent as the best available reading. It has no edges in either direction, so there is nothing to confirm whether this is chain bookkeeping or a chemical property of long aliphatic stretches."
+     }
+    ]
    },
    "L0#399": {
-    "label": "the token '='",
+    "label": "a double bond whose following character is a carbon",
     "kind": "context",
     "seeds": "024",
     "confidence": "low",
-    "test_f1": 0.336,
-    "derive_f1": 0.327,
-    "test_precision": 0.2338,
-    "test_recall": 0.5977
+    "test_f1": 0.428,
+    "derive_f1": 0.416,
+    "test_precision": 0.333,
+    "test_recall": 0.5973,
+    "revised_from_edges": true,
+    "revision_reason": "58% of firings are '=' (hit rate 0.228) and 87% of all firings are followed by a C, so conditioning the incumbent token_in['='] on next_in['C'] trims the predicted set from 23023 '=' tokens to the ~16.3k that precede a C \u2014 a figure I can back out from L1 #137's hit rates \u2014 while keeping essentially all the true positives, giving roughly 0.39-0.41 against the incumbent's 0.336. I revised, but with low confidence: the gain is small, it rests on my estimate of the '='-then-C count, and even in the worst case (every '=' followed by a C) it only ties the incumbent. This is a weak, low-coverage feature (molecule coverage 0.90, F1 in the 0.3s either way) with no edges, so the label is provisional however it is written.",
+    "predicate": {
+     "op": "and",
+     "args": [
+      {
+       "op": "token_in",
+       "values": [
+        "="
+       ]
+      },
+      {
+       "op": "next_in",
+       "values": [
+        "C"
+       ]
+      }
+     ]
+    }
    },
    "L0#89": {
     "label": "token 2+ into an unbroken atom/bond run",
@@ -1418,17 +1857,29 @@
     "test_f1": 0.467,
     "derive_f1": 0.464,
     "test_precision": 0.3187,
-    "test_recall": 0.8706
+    "test_recall": 0.8706,
+    "superseded": [
+     {
+      "label": "a token at least two deep inside an unbroken run of atom and bond characters",
+      "test_f1": 0.467,
+      "reason": "91% of firings follow a C or an '=' and 91% are followed by one, which is exactly what sitting inside an atom/bond run means; token statistics alone (C at 0.29 hit rate) only reach 0.421 against the incumbent's 0.467. It feeds the two '=' context features L1 #137 (0.088) and L2 #417 (0.061) weakly, which fits a feature that tracks where a chain is rather than what is in it. I kept the incumbent \u2014 the conjunction and(run_depth_ge 2, token_in C) might score a little higher, but I cannot bound the size of the run-depth set from the fields given, and the search that produced the incumbent does build conjunctions."
+     }
+    ]
    },
    "L2#266": {
-    "label": "token 2+ into an unbroken atom/bond run",
+    "label": "always on \u2014 it fires on essentially every token of every molecule",
     "kind": "structural",
     "seeds": "013",
-    "confidence": "low",
-    "test_f1": 0.57,
-    "derive_f1": 0.569,
-    "test_precision": 0.9398,
-    "test_recall": 0.4087
+    "confidence": "high",
+    "test_f1": 0.968,
+    "derive_f1": 0.973,
+    "test_precision": 0.9386,
+    "test_recall": 1.0,
+    "revised_from_edges": true,
+    "revision_reason": "It fires on 142185 of the ~149878 tokens in the corpus, 94.9%, with hit rates of 0.97-1.00 for '-', B, '5', '#', F, '=', '4' and '3' and ~0.94 for everything else; the `always` predicate therefore scores 0.974 against the incumbent's 0.570, by far the largest revision I made and an arithmetic certainty rather than a judgement. The edges agree: 73% of its input is the injected size channels (len 0.370, mw 0.189, log_len 0.173) plus 0.122 from L1 #137, so it is a per-molecule magnitude carrier, not a run-depth detector. The incumbent 'token 2+ into an unbroken run' is simply a predicate that happens to cover most tokens; naming it as always-on is both more accurate and far better scoring.",
+    "predicate": {
+     "op": "always"
+    }
    },
    "L0#607": {
     "label": "two tokens after '('",
@@ -1438,7 +1889,14 @@
     "test_f1": 0.389,
     "derive_f1": 0.393,
     "test_precision": 0.3372,
-    "test_recall": 0.4605
+    "test_recall": 0.4605,
+    "superseded": [
+     {
+      "label": "the second token after an opening parenthesis",
+      "test_f1": 0.389,
+      "reason": "The firing composition is dominated by ')' (0.27 of firings, 0.198 hit rate) and ring digits, with '#' at an outlying 0.504 hit rate on only 119 tokens, and 75% of firings follow a C \u2014 consistent with sitting just inside or just past a short branch. Token predicates only reach 0.240 against the incumbent's 0.389, so I kept it. Both numbers are poor; this feature has no edges and I would not trust the label much beyond 'something about branch interiors'."
+     }
+    ]
    },
    "L0#575": {
     "label": "token indices 9,13,18,22,31,35,40,44,67",
@@ -1448,17 +1906,35 @@
     "test_f1": 0.896,
     "derive_f1": 0.896,
     "test_precision": 0.9244,
-    "test_recall": 0.8689
+    "test_recall": 0.8689,
+    "superseded": [
+     {
+      "label": "a scattered comb of token indices: 9, 13, 18, 22, 31, 35, 40, 44, 67",
+      "test_f1": 0.896,
+      "reason": "Flat hit rates (0.165-0.281 across B, F, ), -, =, (, C, S) with median position 27 and IQR [18,35]; this is an index comb, and the roughly period-4 spacing of 9/13/18/22 and 31/35/40/44 hints at a positional oscillation the grammar can only express as a list. The incumbent scores 0.896 against 0.292 for the best token predicate, so I transcribed it unchanged."
+     }
+    ]
    },
    "L0#36": {
-    "label": "the token '='",
-    "kind": "context",
+    "label": "unsaturation marks, nitrogens and branch-opening parentheses",
+    "kind": "structural",
     "seeds": "01234",
     "confidence": "low",
-    "test_f1": 0.361,
-    "derive_f1": 0.358,
-    "test_precision": 0.4531,
-    "test_recall": 0.2996
+    "test_f1": 0.433,
+    "derive_f1": 0.431,
+    "test_precision": 0.3772,
+    "test_recall": 0.5072,
+    "revised_from_edges": true,
+    "revision_reason": "Hit rates are flat and low: '=' 0.44, N 0.35, '#' 0.29, '(' 0.26, ')' 0.21, ring digits 0.18-0.25, C ~0.17, so this is a diffuse marker rather than one token class; the incumbent \"the token '='\" scores 0.361 on test and 0.359 by my own arithmetic on the supplied hit rates, while the disjunction {=,#,N,(} scores 0.431 on the same arithmetic. I revised because the gain is computed directly from hit_rate_per_token and is not a guess, and because '=' alone throws away the N and '(' firings that make up a third of the total. There are no causal edges at all for this feature, so nothing contradicts or supports the reading; the rdkit 'thioether' guess is unsupported (S hit rate is not even in the top eight).",
+    "predicate": {
+     "op": "token_in",
+     "values": [
+      "=",
+      "#",
+      "N",
+      "("
+     ]
+    }
    },
    "L0#682": {
     "label": "token index 2",
@@ -1468,7 +1944,14 @@
     "test_f1": 0.974,
     "derive_f1": 0.97,
     "test_precision": 1.0,
-    "test_recall": 0.9485
+    "test_recall": 0.9485,
+    "superseded": [
+     {
+      "label": "the third token of the molecule, index 2",
+      "test_f1": 0.974,
+      "reason": "It fires 3518 times on 100% of molecules, and 3518 is exactly the molecule count implied by the corpus, so it fires once per molecule at a fixed index \u2014 the hit rates (1: 0.092, S: 0.057, C: 0.030) are just the marginal distribution of whatever character happens to land at index 2. Incumbent 0.974; nothing else comes close (best token predicate 0.136). Transcribed unchanged; the 'halide_F' rdkit guess is meaningless for a positional pointer."
+     }
+    ]
    },
    "L0#686": {
     "label": "'C' then 'C'",
@@ -1478,7 +1961,14 @@
     "test_f1": 0.683,
     "derive_f1": 0.681,
     "test_precision": 0.609,
-    "test_recall": 0.7762
+    "test_recall": 0.7762,
+    "superseded": [
+     {
+      "label": "a carbon that directly follows another carbon",
+      "test_f1": 0.683,
+      "reason": "89.8% of firings are 'C' and 85.6% follow a 'C', so this is the second carbon of a C-C pair; the incumbent's 0.683 reconstructs consistently from those numbers. I noticed that 78% of firings are followed by '=' or '(', which suggests the sharper reading 'a chain carbon about to branch or double-bond', but I could not bound the size of that three-way conjunction from the fields given and the search that produced the incumbent does build three-way conjunctions (see L2 #543), so I kept the two-token form. Its only edge is a weak 0.059 into L1 #137, which fits the 'about to double-bond' hint without settling it."
+     }
+    ]
    },
    "L3#3": {
     "label": "injected feature 'inv_len' (always on, not a latent)",
@@ -1498,7 +1988,14 @@
     "test_f1": 0.486,
     "derive_f1": 0.478,
     "test_precision": 0.3756,
-    "test_recall": 0.6878
+    "test_recall": 0.6878,
+    "superseded": [
+     {
+      "label": "the carbon that sits immediately after a double bond",
+      "test_f1": 0.486,
+      "reason": "80.5% of firings are on 'C' and 75.8% of firings have '=' as the previous token, so the firing token is the carbon, not the '='. The incumbent is written \"'=' then 'C'\", and the literal reading of that phrase (and(token_in '=', next_in 'C')) would score near zero here because '=' is not even in the top six of this feature's firing composition, whereas and(token_in 'C', prev_in '=') reconstructs to about 0.53 against the reported 0.486. I therefore wrote the predicate that matches the evidence rather than the literal phrase mapping, and I am flagging that direction swap explicitly."
+     }
+    ]
    },
    "L1#741": {
     "label": "token 5+ into an unbroken atom/bond run",
@@ -1508,7 +2005,14 @@
     "test_f1": 0.45,
     "derive_f1": 0.447,
     "test_precision": 0.4611,
-    "test_recall": 0.4397
+    "test_recall": 0.4397,
+    "superseded": [
+     {
+      "label": "deep inside a long unbroken run of atom and bond characters \u2014 in practice a molecule-length tag",
+      "test_f1": 0.45,
+      "reason": "Hit rates are low and flat (ring digits 0.10-0.15, C 0.118, '(' 0.116) and no token type stands out, so the token evidence barely supports any predicate; the incumbent manages 0.450 and the best token disjunction only 0.214, so I kept it. The edges override the token reading, and I am saying so explicitly: 71% of its input comes from the four injected size channels (log_len 0.287, len 0.282, inv_len 0.080, mw 0.064) and it has no other upstream at all, so this is a molecule-size re-encoder dressed up as a run-depth feature. It feeds nothing, which fits bookkeeping rather than computation."
+     }
+    ]
    },
    "L1#137": {
     "label": "the token right after '='",
@@ -1518,17 +2022,45 @@
     "test_f1": 0.976,
     "derive_f1": 0.975,
     "test_precision": 0.9812,
-    "test_recall": 0.971
+    "test_recall": 0.971,
+    "superseded": [
+     {
+      "label": "the atom written immediately after a double bond",
+      "test_f1": 0.976,
+      "reason": "97.1% of firings have '=' as the previous token and the hit rates are exactly the post-'=' atom distribution (O 0.575, C 0.273, N 0.252, nothing on brackets or digits); incumbent 0.976, which I reconstruct as 0.90+ from the raw counts, so I kept it. The striking thing is the edges: 43.3% of its input comes from the injected log_len channel and another 13.3% from len, so more than half its drive is molecule size even though its token selectivity is near-perfect \u2014 the length channels look like a gain or bias term, not the selector. It is the most important hub in the circuit, feeding L2 #417 (0.558), L2 #543 (0.437), L2 #661 (0.312) and L2 #266 (0.122)."
+     }
+    ]
    },
    "L0#70": {
-    "label": "the token right after '1'",
+    "label": "a double bond written straight after a ring-number digit, as in 'C1=CC'",
     "kind": "context",
     "seeds": "2",
-    "confidence": "low",
-    "test_f1": 0.516,
-    "derive_f1": 0.519,
-    "test_precision": 0.5828,
-    "test_recall": 0.4635
+    "confidence": "medium",
+    "test_f1": 0.732,
+    "derive_f1": 0.734,
+    "test_precision": 0.8802,
+    "test_recall": 0.6272,
+    "revised_from_edges": true,
+    "revision_reason": "70.7% of firings are on '=' and 83% of firings follow a ring digit (1: 0.46, 2: 0.26, 3: 0.11), so the feature is the kekulised ring double bond, not just 'the token after 1'. Using L2 #661's hit rates (it is essentially the pre-'=' slot with 0.80 recall) I can back out that only ~6.3k of the 23k '=' tokens follow a 1/2/3, and this feature fires on ~6.8k '=' tokens, so precision is near 1 and F1 lands around 0.75-0.79 against the incumbent's 0.516. I revised: the incumbent prev_in['1'] keeps the precision but throws away the 2- and 3-ring half of the recall, and dropping the token_in['='] conjunct would drag in every post-digit carbon.",
+    "predicate": {
+     "op": "and",
+     "args": [
+      {
+       "op": "token_in",
+       "values": [
+        "="
+       ]
+      },
+      {
+       "op": "prev_in",
+       "values": [
+        "1",
+        "2",
+        "3"
+       ]
+      }
+     ]
+    }
    }
   },
   "plain_x2": {
@@ -1540,7 +2072,14 @@
     "test_f1": 0.973,
     "derive_f1": 0.968,
     "test_precision": 0.9991,
-    "test_recall": 0.9473
+    "test_recall": 0.9473,
+    "superseded": [
+     {
+      "label": "fires on every token in the band from index 9 to 18",
+      "test_f1": 0.973,
+      "reason": "34761 firings over ten positions and 99.7% of molecules means the window is essentially saturated, and the IQR 11-16 sits dead centre. The hit-rate ordering ('-','B','(','N','S','O') is just the token mix at those early-middle positions, not chemistry. Its largest downstream is L1 #137 (0.19), a double-bond context feature, which is normal for a dense positional carrier; incumbent kept."
+     }
+    ]
    },
    "L0#341": {
     "label": "every token at index 31-38",
@@ -1550,7 +2089,14 @@
     "test_f1": 0.622,
     "derive_f1": 0.615,
     "test_precision": 0.8609,
-    "test_recall": 0.4869
+    "test_recall": 0.4869,
+    "superseded": [
+     {
+      "label": "fires on every token in the band from index 31 to 38",
+      "test_f1": 0.622,
+      "reason": "Median 34 with a very wide IQR 13-38 means the mass is bimodal: a dense plateau over roughly 31-38 plus a thinner early component below index 13, and the elevated hit rates on 'F','4','3','2' are again the long-molecule artefact. Adding the early block as a second disjunct has hit rate ~0.24, below F1/2 = 0.31, so it does not pay. Extending past 38 is a coin flip given the long upper tail, so I kept the incumbent window."
+     }
+    ]
    },
    "L0#80": {
     "label": "every token at index 6-13",
@@ -1560,7 +2106,14 @@
     "test_f1": 0.939,
     "derive_f1": 0.937,
     "test_precision": 0.9395,
-    "test_recall": 0.9391
+    "test_recall": 0.9391,
+    "superseded": [
+     {
+      "label": "fires on every token in the band from index 6 to 13",
+      "test_f1": 0.939,
+      "reason": "It fires on 26672 tokens, almost exactly eight positions times the ~3330 molecules, and on 100% of molecules, so essentially every token in the window fires and almost nothing outside. Hit rates are flat across token types, confirming position not chemistry. No upstream, and its downstream targets are ordinary context features; incumbent kept unchanged."
+     }
+    ]
    },
    "L0#44": {
     "label": "every token at index 32-41",
@@ -1570,7 +2123,14 @@
     "test_f1": 0.874,
     "derive_f1": 0.871,
     "test_precision": 0.9879,
-    "test_recall": 0.7843
+    "test_recall": 0.7843,
+    "superseded": [
+     {
+      "label": "fires on every token in the band from index 32 to 41",
+      "test_f1": 0.874,
+      "reason": "Median position 36 with IQR 33-40 sits exactly inside the incumbent window, and the elevated hit rates on '4','5','3','F' are the usual artefact of those tokens only occurring in long molecules, not a chemical preference. The token-share profile just mirrors corpus composition, so nothing token-specific is on offer. It has no upstream edges and feeds three unrelated context features, which is what a pure position carrier looks like; incumbent kept."
+     }
+    ]
    },
    "L0#675": {
     "label": "token index 5",
@@ -1580,7 +2140,14 @@
     "test_f1": 0.998,
     "derive_f1": 0.998,
     "test_precision": 1.0,
-    "test_recall": 0.9964
+    "test_recall": 0.9964,
+    "superseded": [
+     {
+      "label": "fires on the token at index 5",
+      "test_f1": 0.998,
+      "reason": "3326 firings, one per molecule, 100% molecule coverage, and IQR 5-5; this is the cleanest feature in the file and its reported F1 of 0.998 confirms it. All token-type hit rates are at or below 0.054. Incumbent transcribed verbatim."
+     }
+    ]
    },
    "L0#588": {
     "label": "every token at index 14-23",
@@ -1590,7 +2157,14 @@
     "test_f1": 0.94,
     "derive_f1": 0.933,
     "test_precision": 0.9125,
-    "test_recall": 0.9693
+    "test_recall": 0.9693,
+    "superseded": [
+     {
+      "label": "fires on every token in the band from index 14 to 23",
+      "test_f1": 0.94,
+      "reason": "30378 firings over ten positions with median 19 and IQR 16-21 centred in the window, and 98.4% molecule coverage. Hit rates run 0.22-0.45 but in the order '-','F','O','N','B','(' which tracks what appears mid-molecule rather than any functional group. Single weak downstream edge; incumbent kept."
+     }
+    ]
    },
    "L0#633": {
     "label": "every token at index 24-33",
@@ -1600,7 +2174,14 @@
     "test_f1": 0.77,
     "derive_f1": 0.762,
     "test_precision": 0.9113,
-    "test_recall": 0.6663
+    "test_recall": 0.6663,
+    "superseded": [
+     {
+      "label": "fires on every token in the band from index 24 to 33",
+      "test_f1": 0.77,
+      "reason": "Median 29 with IQR 26-33 sits inside the window, and the hit-rate ranking ('4' 0.67, '3' 0.56, 'F' 0.50) is the long-molecule artefact that every late-band feature here shows. It over-fires somewhat outside the window (42283 firings vs ~33000 window tokens), so a small extension to about index 37 might help, but my estimate of the tail density is not solid enough to justify changing a five-seed label. Kept."
+     }
+    ]
    },
    "L0#436": {
     "label": "every token at index 9-18",
@@ -1610,7 +2191,14 @@
     "test_f1": 0.317,
     "derive_f1": 0.318,
     "test_precision": 0.2922,
-    "test_recall": 0.3456
+    "test_recall": 0.3456,
+    "superseded": [
+     {
+      "label": "fires loosely on tokens in the late band from index 20 to 37",
+      "test_f1": 0.292,
+      "reason": "The incumbent window 9-18 is flatly contradicted by this pack's own statistics: median position is 27 and Q1 is 18, so the incumbent covers only the bottom quartile of firings, and it is also the identical string attached to L0 #294 (median 14), which smells like a collision in the brute-force search. Hit rates are flat at 0.19-0.22 across token types, so the feature is diffuse and positional with mass centred near 27-33. I re-centred the window on the IQR 18-35; the feature is genuinely spread out so no window scores well, and this is my least confident revision."
+     }
+    ]
    },
    "L0#169": {
     "label": "the token 'N'",
@@ -1620,7 +2208,14 @@
     "test_f1": 0.716,
     "derive_f1": 0.714,
     "test_precision": 0.9928,
-    "test_recall": 0.5601
+    "test_recall": 0.5601,
+    "superseded": [
+     {
+      "label": "fires on every nitrogen atom",
+      "test_f1": 0.716,
+      "reason": "99.5% of all 10384 'N' tokens fire, which is as clean as a token detector gets; the other large component is 32% of '=' tokens, but at a hit rate of 0.319 it sits just under F1/2 = 0.357, so adding '=' would actually lower F1 and I left it out. I could not find a reliable sub-slice of '=' (by previous or next token) to add. Its strong downstream edges all go to double-bond context features, which is consistent with nitrogen being a double-bond partner; incumbent kept."
+     }
+    ]
    },
    "L0#406": {
     "label": "the tokens 'C', 'P'",
@@ -1630,7 +2225,14 @@
     "test_f1": 0.634,
     "derive_f1": 0.633,
     "test_precision": 0.5315,
-    "test_recall": 0.7869
+    "test_recall": 0.7869,
+    "superseded": [
+     {
+      "label": "fires on carbon atoms, a bit more than half of them",
+      "test_f1": 0.634,
+      "reason": "53% of all 58563 'C' tokens fire and they make up 78.5% of firings, which reproduces the incumbent F1 of 0.633 exactly; '=' at 0.245 is below F1/2 = 0.317 so adding it would hurt. I dropped 'P' from the incumbent's value list because P does not appear in any hit-rate table, so it can only add predicted tokens with no true positives. A prev-token restriction (nearly all firings have prev in C/=/(/^) looked tempting but the achievable gain was inside my error bars, so I left the simple label."
+     }
+    ]
    },
    "L0#230": {
     "label": "every token at index 17-26",
@@ -1640,7 +2242,14 @@
     "test_f1": 0.385,
     "derive_f1": 0.384,
     "test_precision": 0.3601,
-    "test_recall": 0.4125
+    "test_recall": 0.4125,
+    "superseded": [
+     {
+      "label": "fires on tokens in the broad band from index 17 to 26",
+      "test_f1": 0.385,
+      "reason": "Hit rates are flat at 0.18-0.23 across every token type, so this is positional, and solving the quartiles (Q1 21, median 26, Q3 39) against the incumbent's reported F1 puts a ~0.35 plateau over roughly 17-26 with a long thin tail out to 40+. The tail rate (~0.16-0.17) sits just below F1/2 = 0.19, so widening the window does not pay and narrowing it loses TP at the plateau rate. No edges on either side to argue with; incumbent kept."
+     }
+    ]
    },
    "L2#417": {
     "label": "the token right after '='",
@@ -1650,7 +2259,14 @@
     "test_f1": 0.897,
     "derive_f1": 0.899,
     "test_precision": 0.9726,
-    "test_recall": 0.8319
+    "test_recall": 0.8319,
+    "superseded": [
+     {
+      "label": "fires on the token immediately after a '='",
+      "test_f1": 0.897,
+      "reason": "83.6% of firings have '=' as the previous token and the composition (C 16789, O 4295, N 2595) tracks the true after-'=' counts closely, with O firing at 0.537 and C at 0.287. 75.4% of its input comes from L1 #137, which carries the same label, so this is a copy of a layer-1 feature rather than new computation - the clearest re-representation pair in the run. Nothing in the statistics beats the plain predicate; incumbent kept."
+     }
+    ]
    },
    "L0#593": {
     "label": "token indices 10,14,23,32,36,45,119,128,141",
@@ -1660,7 +2276,14 @@
     "test_f1": 0.859,
     "derive_f1": 0.86,
     "test_precision": 0.94,
-    "test_recall": 0.7904
+    "test_recall": 0.7904,
+    "superseded": [
+     {
+      "label": "fires at a scattered set of fixed token indices (10, 14, 23, 32, 36, 45 and beyond)",
+      "test_f1": 0.859,
+      "reason": "Median 23 with IQR 14-36 brackets the listed indices, and 20543 firings against nine positions times ~3330 molecules implies roughly a 0.69 hit rate on those exact indices. Hit rates are flat (0.137-0.171) across token types, so there is no chemical alternative, and any contiguous window over 14-36 scores far worse because it would predict three times as many tokens. The index set is odd but it is what the evidence supports; kept."
+     }
+    ]
    },
    "L0#549": {
     "label": "every token at index 19-26",
@@ -1670,7 +2293,14 @@
     "test_f1": 0.979,
     "derive_f1": 0.976,
     "test_precision": 0.9978,
-    "test_recall": 0.9608
+    "test_recall": 0.9608,
+    "superseded": [
+     {
+      "label": "fires on every token in the band from index 19 to 26",
+      "test_f1": 0.979,
+      "reason": "26281 firings over eight positions is almost exactly one per molecule per position, and the IQR 21-25 sits inside the window with median 23. Flat hit rates across token types rule out a chemical reading. Downstream edges are weak (0.05-0.06) and uninformative; incumbent kept."
+     }
+    ]
    },
    "L0#444": {
     "label": "token index 4",
@@ -1680,17 +2310,54 @@
     "test_f1": 0.972,
     "derive_f1": 0.981,
     "test_precision": 1.0,
-    "test_recall": 0.9463
+    "test_recall": 0.9463,
+    "superseded": [
+     {
+      "label": "fires on the token at index 4",
+      "test_f1": 0.972,
+      "reason": "Median 4 with IQR 4-4 and 3438 firings against roughly 3330 molecules: one firing per molecule at a single position. All token-type hit rates are at or below 0.054, exactly what a single-position stripe gives. No edges recorded; incumbent transcribed verbatim."
+     }
+    ]
    },
    "L0#686": {
-    "label": "'C' then 'C'",
+    "label": "fires on a carbon or nitrogen that follows another atom and is immediately followed by a double bond, a branch opening or a ring number",
     "kind": "context",
     "seeds": "012",
     "confidence": "medium",
-    "test_f1": 0.629,
-    "derive_f1": 0.636,
-    "test_precision": 0.5354,
-    "test_recall": 0.7628
+    "test_f1": 0.763,
+    "derive_f1": 0.768,
+    "test_precision": 0.653,
+    "test_recall": 0.918,
+    "revised_from_edges": true,
+    "revision_reason": "The incumbent reads as 'C then C' but the next-token table says next is '=' 52%, '(' 28%, '2' 7.7%, '1' 7.0% and essentially never C, so the label's second token must be the previous one: the real base predicate is prev='C', token='C', which does reproduce F1 0.629. Adding the next-token constraint removes about half the predicted set while costing only ~5% of true positives, so estimated F1 rises to roughly 0.75-0.88 depending on how many C-after-C are followed by a branch or bond. I widened both the prev and token slots to C/N because the N tail (11% of firings) is above the F1/2 threshold.",
+    "predicate": {
+     "op": "and",
+     "args": [
+      {
+       "op": "prev_in",
+       "values": [
+        "C",
+        "N"
+       ]
+      },
+      {
+       "op": "token_in",
+       "values": [
+        "C",
+        "N"
+       ]
+      },
+      {
+       "op": "next_in",
+       "values": [
+        "=",
+        "(",
+        "1",
+        "2"
+       ]
+      }
+     ]
+    }
    },
    "L2#543": {
     "label": "a C that owns a double bond, written 'C(=' or 'C1='",
@@ -1700,7 +2367,14 @@
     "test_f1": 0.743,
     "derive_f1": 0.739,
     "test_precision": 0.9956,
-    "test_recall": 0.5928
+    "test_recall": 0.5928,
+    "superseded": [
+     {
+      "label": "fires on a carbon or sulfur that immediately opens a branch or carries a ring number",
+      "test_f1": 0.582,
+      "reason": "The incumbent's chemical story (a C that owns a double bond, 'C(=' or 'C1=') is attractive and the sulfur hit rate of 0.55 does point at sulfonyl S(=O)(=O), but it cannot be right as written: only 2710 '(' and 5170 digits in the whole corpus are followed by '=', so that predicate can cover at most 47% of the 16727 firings, capping its F1 near 0.64 and making the reported 0.743 unreachable. Dropping the next2='=' requirement keeps 78% of firings with the same 'opens a branch or a ring' shape and scores better by the disjunct rule (the extra slice has hit rate ~0.33, above F1/2). I flag the disagreement: the token statistics say branch/ring opener, the incumbent and the upstream edge from L1 #137 say double-bond owner."
+     }
+    ]
    },
    "L0#241": {
     "label": "token indices 5,6,7,166,167",
@@ -1710,7 +2384,14 @@
     "test_f1": 0.958,
     "derive_f1": 0.959,
     "test_precision": 0.994,
-    "test_recall": 0.9254
+    "test_recall": 0.9254,
+    "superseded": [
+     {
+      "label": "fires on the tokens at index 5, 6 and 7 (plus the same role far out at 166-167)",
+      "test_f1": 0.958,
+      "reason": "Median 6 with IQR 5-7 and 10672 firings, almost exactly three positions times the ~3330 molecules, matches the incumbent index set precisely. Hit rates are uniformly low (0.07-0.10) across all token types, which is what a three-position stripe looks like against the whole corpus. Its one downstream edge is weak (0.07) and tells us nothing; incumbent transcribed as-is."
+     }
+    ]
    },
    "L0#682": {
     "label": "token indices 2,127",
@@ -1720,27 +2401,73 @@
     "test_f1": 0.976,
     "derive_f1": 0.973,
     "test_precision": 1.0,
-    "test_recall": 0.9539
+    "test_recall": 0.9539,
+    "superseded": [
+     {
+      "label": "fires on the token at index 2 (and again far out at index 127)",
+      "test_f1": 0.976,
+      "reason": "Median 2 with IQR 2-2 and 3499 firings over ~3330 molecules, and the share profile (C 49%, '1' 26%, '(' 17%) is almost identical to L0 #473, which also claims index 2 - a duplicated position carrier worth flagging. Its two downstream edges are weak. Incumbent kept."
+     }
+    ]
    },
    "L1#376": {
-    "label": "'C' then '='",
+    "label": "fires on a double bond written right after a carbon or a nitrogen",
     "kind": "context",
     "seeds": "2",
-    "confidence": "low",
-    "test_f1": 0.426,
-    "derive_f1": 0.434,
-    "test_precision": 0.6096,
-    "test_recall": 0.3272
+    "confidence": "medium",
+    "test_f1": 0.505,
+    "derive_f1": 0.51,
+    "test_precision": 0.6606,
+    "test_recall": 0.4083,
+    "revised_from_edges": true,
+    "revision_reason": "Previous token is C 59.9% or N 34.2% and nothing else, and the firing token is '=' 41% of the time at a hit rate of 0.272, so the incumbent 'C then =' is again the prev/token reading, not token/next. Widening the previous slot to include N captures the 1283 '=' tokens that follow a nitrogen at a hit rate near 0.72, lifting estimated F1 from 0.426 to roughly 0.52. The remaining firings (C, '1', N tokens) all have hit rates below F1/2 so they stay out; its top upstream is the nitrogen detector, which supports adding N.",
+    "predicate": {
+     "op": "and",
+     "args": [
+      {
+       "op": "prev_in",
+       "values": [
+        "C",
+        "N"
+       ]
+      },
+      {
+       "op": "token_in",
+       "values": [
+        "="
+       ]
+      }
+     ]
+    }
    },
    "L0#222": {
-    "label": "the token '='",
+    "label": "fires on the '=' sign and on the atom written immediately after it",
     "kind": "context",
     "seeds": "124",
-    "confidence": "low",
-    "test_f1": 0.417,
-    "derive_f1": 0.417,
-    "test_precision": 0.4991,
-    "test_recall": 0.3583
+    "confidence": "medium",
+    "test_f1": 0.526,
+    "derive_f1": 0.52,
+    "test_precision": 0.4458,
+    "test_recall": 0.6401,
+    "revised_from_edges": true,
+    "revision_reason": "49% of '=' tokens fire, but 28.2% of all firings have '=' as their previous token, i.e. the atom on the right of a double bond fires too; those two sets are disjoint since '==' never occurs. Adding that disjunct (hit rate about 0.38, well above F1/2) raises estimated F1 from 0.417 to roughly 0.52. The N component (hit 0.288) is mostly explained by N-after-'=' and adding bare 'N' makes it worse, so the label is the double bond plus its right-hand atom.",
+    "predicate": {
+     "op": "or",
+     "args": [
+      {
+       "op": "token_in",
+       "values": [
+        "="
+       ]
+      },
+      {
+       "op": "prev_in",
+       "values": [
+        "="
+       ]
+      }
+     ]
+    }
    },
    "L0#693": {
     "label": "every token at index 27-34",
@@ -1750,17 +2477,55 @@
     "test_f1": 0.869,
     "derive_f1": 0.865,
     "test_precision": 0.8629,
-    "test_recall": 0.8758
+    "test_recall": 0.8758,
+    "superseded": [
+     {
+      "label": "fires on every token in the band from index 27 to 34",
+      "test_f1": 0.869,
+      "reason": "Median 31 with a tight IQR 29-33 sits squarely in the window and 24358 firings is close to eight positions times the molecules that reach index 27. The hit-rate ranking ('4','B','3','F','5') is again the long-molecule artefact rather than a halide or ring preference, so the rdkit 'pyrrole' guess gets no support. No edges either way; incumbent kept."
+     }
+    ]
    },
    "L0#558": {
-    "label": "token 4-7 of an unbroken atom/bond run",
-    "kind": "structural",
+    "label": "fires on a double bond written right after a carbon, and on nitrogen and sulfur atoms",
+    "kind": "context",
     "seeds": "23",
     "confidence": "low",
-    "test_f1": 0.343,
-    "derive_f1": 0.341,
-    "test_precision": 0.3214,
-    "test_recall": 0.3684
+    "test_f1": 0.372,
+    "derive_f1": 0.37,
+    "test_precision": 0.3327,
+    "test_recall": 0.4222,
+    "revised_from_edges": true,
+    "revision_reason": "72.7% of firings have 'C' as the previous token and the firing token types are '=' (hit 0.207), 'N' (0.259) and 'S' (0.271) while 'O', ')' and 'F' are absent, so this is 'what hangs off a carbon', not a run-depth feature; the incumbent run-depth label is also the string attached to L1 #16, so it looks like a reused guess. Restricting '=' to the 7437 tokens that follow a C and adding bare N and S (both above F1/2) takes estimated F1 from 0.343 to roughly 0.43. The ring-closure digits were tested and fall just under the threshold, so they are excluded; this one rests on estimated bigram counts and is low confidence.",
+    "predicate": {
+     "op": "or",
+     "args": [
+      {
+       "op": "and",
+       "args": [
+        {
+         "op": "prev_in",
+         "values": [
+          "C"
+         ]
+        },
+        {
+         "op": "token_in",
+         "values": [
+          "="
+         ]
+        }
+       ]
+      },
+      {
+       "op": "token_in",
+       "values": [
+        "N",
+        "S"
+       ]
+      }
+     ]
+    }
    },
    "L1#137": {
     "label": "the token right after '='",
@@ -1770,7 +2535,14 @@
     "test_f1": 0.976,
     "derive_f1": 0.975,
     "test_precision": 0.9821,
-    "test_recall": 0.971
+    "test_recall": 0.971,
+    "superseded": [
+     {
+      "label": "fires on the token immediately after a '='",
+      "test_f1": 0.976,
+      "reason": "The firing composition is C 15983, O 4611, N 2625, which are exactly the counts of C, O and N that follow a '=' in this corpus, and 97.1% of firings have '=' as the previous token - effectively a perfect match. Its inputs are the nitrogen detector and three positional carriers, and it dominates L2 #417 (0.754 of that feature's input), which carries the identical label. That pair is re-representation across layers rather than computation, and is worth flagging."
+     }
+    ]
    },
    "L2#661": {
     "label": "the token right before '='",
@@ -1780,17 +2552,43 @@
     "test_f1": 0.878,
     "derive_f1": 0.874,
     "test_precision": 0.7998,
-    "test_recall": 0.9719
+    "test_recall": 0.9719,
+    "superseded": [
+     {
+      "label": "fires on the token immediately before a '='",
+      "test_f1": 0.878,
+      "reason": "97.4% of firings have '=' as the next token, and the per-token counts reconstruct exactly: all 2876 '1', 647 '3', 1532 '2', 2708 '(', 1974 ')' and 7437 'C' that precede a '=' fire, 18572 in total out of 23023 such tokens. The ~4450 that do not fire are mostly oxygens (O is absent from the hit table), so excluding O would add a little precision, but the gain is inside my error bars on the O-before-'=' count and I kept the clean predicate. It is fed mainly by L1 #137, the mirror-image feature on the other side of the bond."
+     }
+    ]
    },
    "L0#99": {
-    "label": "the token '='",
+    "label": "fires on a '=' double bond that is immediately followed by a carbon",
     "kind": "context",
     "seeds": "24",
-    "confidence": "low",
-    "test_f1": 0.332,
-    "derive_f1": 0.322,
-    "test_precision": 0.2312,
-    "test_recall": 0.5914
+    "confidence": "medium",
+    "test_f1": 0.423,
+    "derive_f1": 0.41,
+    "test_precision": 0.3296,
+    "test_recall": 0.5914,
+    "revised_from_edges": true,
+    "revision_reason": "The incumbent 'the token =' only catches 5164 of 23023 '=' tokens, so precision is poor; but 87.3% of all firings have 'C' as the next token, and all 5164 '=' firings are inside the 15983 '=' tokens followed by C. Narrowing to that bigram lifts estimated F1 from about 0.33 to about 0.41 without losing any recall. The small C-token tail (2618 firings, 4.5% of all C) is left out because its hit rate is far below the F1/2 threshold; no edges were recorded either way.",
+    "predicate": {
+     "op": "and",
+     "args": [
+      {
+       "op": "token_in",
+       "values": [
+        "="
+       ]
+      },
+      {
+       "op": "next_in",
+       "values": [
+        "C"
+       ]
+      }
+     ]
+    }
    },
    "L1#16": {
     "label": "token 4-7 of an unbroken atom/bond run",
@@ -1800,7 +2598,14 @@
     "test_f1": 0.469,
     "derive_f1": 0.468,
     "test_precision": 0.4145,
-    "test_recall": 0.5394
+    "test_recall": 0.5394,
+    "superseded": [
+     {
+      "label": "fires on tokens four to seven deep inside an unbroken run of atom and bond symbols",
+      "test_f1": 0.469,
+      "reason": "The strongest evidence for a run reading is the previous-token table: 97.5% of firings have C, '=', O or N before them and never a bracket or a digit, which is exactly the inside of an atom/bond run. Against it, 11.7% of firings are on '(' and 17% on ring digits, which cannot themselves be run members, so the implemented run_depth must be counting the run that precedes the token; I kept the incumbent rather than guess at that. Its upstream is a mix of the C detector and three positional carriers, i.e. it is reading structure out of position, which is consistent but not decisive."
+     }
+    ]
    },
    "L2#142": {
     "label": "the token ')'",
@@ -1810,7 +2615,14 @@
     "test_f1": 0.811,
     "derive_f1": 0.81,
     "test_precision": 0.9976,
-    "test_recall": 0.6833
+    "test_recall": 0.6833,
+    "superseded": [
+     {
+      "label": "fires on the closing bracket ')'",
+      "test_f1": 0.811,
+      "reason": "99.8% of all 13339 ')' tokens fire, which is essentially a perfect detector. The next-best candidates are 'F' at 0.318 and '(' at 0.160, both below F1/2 = 0.405, so adding either lowers F1. Its upstream is a grab-bag of positional carriers plus L1 #137, none of which contradict a bracket reading; incumbent kept."
+     }
+    ]
    },
    "L0#473": {
     "label": "token index 2",
@@ -1820,7 +2632,14 @@
     "test_f1": 0.942,
     "derive_f1": 0.942,
     "test_precision": 1.0,
-    "test_recall": 0.8903
+    "test_recall": 0.8903,
+    "superseded": [
+     {
+      "label": "fires on the token at index 2",
+      "test_f1": 0.942,
+      "reason": "Median 2 with IQR 2-2 and 3719 firings over ~3330 molecules; the share profile (C 53%, '1' 25%, '(' 14%) is just what sits at index 2 in these SMILES. The '#' hit rate of 0.193 is on only 119 tokens and is not worth a disjunct. One weak downstream edge to a run-depth feature; incumbent kept."
+     }
+    ]
    }
   }
  },
