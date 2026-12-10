@@ -1,0 +1,120 @@
+# x10 CLT with per-molecule scalars injected into the decoder.
+#
+# The injected twin of the clt_aux_x10 run (expansion 10 -> 3840 latents/layer,
+# k=16, 150k steps). Differs from that run in exactly two things: the four
+# always-on channels below, and out_dir. Everything else resolves to the same
+# values -- d_latent null -> 10*384 = 3840, k_aux null -> 384//2 = 192 -- which
+# is what clt_aux_x10/clt_aux_x10/config.yaml records for the checkpoint the
+# circuits were built from.
+#
+#   qsub -v CONFIG=configs/chemberta_clt_inject_x10.yaml \
+#       -N clt_inject_x10 scripts/qsub_train_clt.sh
+#
+# Compare against out/clt_aux_x10 (same seed, same data order).
+#
+# Note on the width: 10x is known to be over-provisioned for this model. The
+# 250k wd=0 run at this width still had 32.4% of latents dead at 150k, and the
+# base config dropped to 4x for that reason. That is not an argument against
+# running it -- aux_x10 exists, so this is the only way to complete the matched
+# pair at this width, and whether injection raises the dead fraction by taking
+# over work latents were doing is part of what the pair measures. It does mean
+# the dead-latent count is the first number to read, not reconstruction loss.
+#
+# Disk: 152 MB a checkpoint, ckpt_every 10000, keep_last_n_ckpts 0 keeps all of
+# them -- about 2.3 GB for the run, the same as clt_aux_x10.
+model:
+  name: chemberta
+  hf_id: DeepChem/ChemBERTa-77M-MLM
+  revision: null
+  trust_remote_code: false
+  device: auto
+  dtype: float32
+  max_length: 256
+  layers: null
+  cache_dir: null
+data:
+  source: file
+  path: data/smiles.txt
+  smiles_column: smiles
+  hf_name: null
+  hf_config: null
+  hf_split: train
+  hf_streaming: true
+  inline_smiles: []
+  canonicalize: false
+  drop_invalid: true
+  randomize: false
+  randomize_prob: 1.0
+  max_smiles_chars: 400
+  shuffle_buffer: 10000
+  seed: 0
+  limit: null
+  repeat: true
+clt:
+  d_model: null
+  n_layers: null
+  expansion_factor: 10
+  d_latent: null
+  k: 16
+  activation: topk
+  k_aux: null
+  alpha: 0.03125
+  dead_threshold_tokens: 10000000
+  cross_layer: true
+  tied_init: true
+  normalize_decoder_init: true
+  use_pre_bias: false
+  seed: 0
+  inject_features:
+  - mw
+  - len
+  - log_len
+  - inv_len
+train:
+  steps: 150000
+  lr: 0.0002
+  betas:
+  - 0.9
+  - 0.999
+  eps: 1.0e-08
+  weight_decay: 0.0
+  grad_clip: 1.0
+  lr_schedule: cosine
+  warmup_steps: 1000
+  final_lr_frac: 0.0
+  batch_size: 16
+  token_batch_size: 4096
+  buffer_tokens: 500000
+  refill_at: 0.5
+  buffer_device: cpu
+  buffer_dtype: float16
+  device: auto
+  amp_dtype: bfloat16
+  compile: false
+  seed: 0
+  out_dir: out/clt_inject_x10
+  log_every: 100
+  ckpt_every: 10000
+  eval_every: 5000
+  keep_last_n_ckpts: 0
+  metrics_file: metrics.jsonl
+  wandb:
+    enabled: false
+    project: molcircuits
+    entity: null
+    run_name: null
+    tags: []
+eval:
+  n_eval_sequences: 256
+  mlm_mask_prob: 0.15
+  probe_type: logistic
+  probe_task: functional_group
+  probe_pooling: mean
+  probe_layer: -1
+  probe_test_frac: 0.2
+  probe_max_iter: 2000
+  probe_C: 1.0
+  top_n_molecules: 32
+  n_label_molecules: 20000
+  min_enrichment: 2.0
+  max_pvalue: 0.001
