@@ -77,7 +77,8 @@
     border-radius:5px;background:#fcfcfb}
   svg.graph{display:block}
   svg.graph .edge{fill:none;stroke-linecap:round;pointer-events:none}
-  svg.graph .nodeg{cursor:pointer}
+  svg.graph .injlbl{font:9px ui-monospace,monospace;fill:var(--ink3);text-anchor:middle;pointer-events:none}
+svg.graph .nodeg{cursor:pointer}
   svg.graph .nodeg circle{stroke:#fff;stroke-width:1.1}
   svg.graph .lanelbl{font:600 9.5px var(--mono);fill:var(--faint);letter-spacing:.06em}
   svg.graph .lane{stroke:var(--line2);stroke-width:1}
@@ -567,14 +568,44 @@ function buildGraph(i) {
   const acts = tokenActs(i).filter(e => inCircuit.has(e.u));
 
   // exact per-token share of each latent's contribution
-  const nodes = acts.map(e => {
+  const perTok = acts.map(e => {
     const nd = inCircuit.get(e.u);
     return {...e, nd, w: nd.coef * e.v / (T * (nd.scale || 1e-12))};
   });
+
+  // An injected channel holds ONE value for the whole molecule. The exporter
+  // repeats it across the sequence because that is what injection does to the
+  // decode, but drawing a circle per token asserts a token structure that is
+  // not there: four channels over 53 tokens came to 159 circles stacked three
+  // and four deep on a single row, not one of which varied along it. Collapse
+  // each channel to a single node.
+  //
+  // That node carries the channel's EXACT contribution, coef*(v-mean)/scale --
+  // the same quantity the table and the prediction use. Per-token shares are
+  // uncentred: the -coef*mean/scale term belongs to the latent as a whole and
+  // cannot be assigned to any one token, so the graph leaves it out. For a
+  // sparse latent the mean is small and little is lost, but an injected channel
+  // is on at every token with a tightly distributed value, so its mean nearly
+  // equals its value and centring removes almost all of it. Summing the shares
+  // instead drew log_len at weight 2.238 when it moves the prediction by 0.100,
+  // a 22x overstatement, and at saturated radius on every molecule.
+  const tokNodes = perTok.filter(n => n.nd.layer < D.n_layers);
+  const injMap = new Map();
+  for (const n of perTok) {
+    if (n.nd.layer < D.n_layers || injMap.has(n.u)) continue;
+    injMap.set(n.u, {...n, t: -1, inj: true,
+      w: n.nd.coef * (n.v - n.nd.mean) / (n.nd.scale || 1e-12)});
+  }
+  const injNodes = [...injMap.values()];
+  const nodes = tokNodes.concat(injNodes);
   GNODES = nodes;
   if (!nodes.length) return {empty:true, toks};
 
-  const maxW = Math.max(...nodes.map(n => Math.abs(n.w)), 1e-12);
+  // Radius scale comes from the per-token shares. An injected node carries a
+  // whole-molecule contribution rather than one token's share, so it is not
+  // strictly the same unit; centred, the two land in the same range here and
+  // the clamp below keeps an outlier from flattening the latent lanes.
+  const maxW = Math.max(...tokNodes.map(n => Math.abs(n.w)), 1e-12);
   const COL = Math.max(17, Math.min(26, Math.floor(1180 / T)));
   const PADL = 54, PADR = 16, TOP = 30, LANE = 74, BOT = 30;
   // The graph runs bottom-up: L0 at the bottom, the last layer at the top, the
@@ -595,6 +626,12 @@ function buildGraph(i) {
   const row = l => (l >= D.n_layers) ? D.n_layers : (D.n_layers - 1 - l);
   const W = PADL + T*COL + PADR, H = TOP + nLanes*LANE + BOT + 26;
   const x = t => PADL + t*COL + COL/2;
+  // No token index describes an injected channel, so it gets an evenly spaced
+  // slot along its lane rather than a position on the token axis.
+  injNodes.forEach((n, k) => {
+    n.ix = PADL + (T * COL) * (k + 0.5) / Math.max(1, injNodes.length);
+  });
+  const nx = n => n.inj ? n.ix : x(n.t);
   const yLayer = l => TOP + row(l)*LANE + LANE/2;
   const outX = PADL + T*COL/2, outY = 13;
 
@@ -609,7 +646,7 @@ function buildGraph(i) {
   // node -> output edges, thickest last so they sit on top
   const byMag = SHOWREAD ? nodes.slice().sort((a,b) => Math.abs(a.w) - Math.abs(b.w)) : [];
   for (const n of byMag) {
-    const sx = x(n.t), sy = yLayer(n.nd.layer);
+    const sx = nx(n), sy = yLayer(n.nd.layer);
     const t = Math.abs(n.w)/maxW;
     const sw = 0.35 + 2.6*Math.sqrt(t);
     const col = n.w >= 0 ? "var(--posl)" : "var(--negl)";
@@ -635,7 +672,7 @@ function buildGraph(i) {
     if (!a || !b) continue;
     const f = Math.abs(e.v) / maxE;
     const sw = 0.4 + 2.4 * Math.sqrt(f);
-    const x1 = x(a.t), y1 = yLayer(sn.layer), x2 = x(b.t), y2 = yLayer(tn.layer);
+    const x1 = nx(a), y1 = yLayer(sn.layer), x2 = nx(b), y2 = yLayer(tn.layer);
     const my = (y1 + y2) / 2;
     parts.push(`<path class="edge latedge e-${sn.u}-${a.t} e-${tn.u}-${b.t}"
       data-edge="${e.s}-${e.t}"
@@ -647,13 +684,18 @@ function buildGraph(i) {
   }
 
   for (const n of nodes) {
-    const t = Math.abs(n.w)/maxW;
+    const t = Math.min(1, Math.abs(n.w)/maxW);
     const r = 2.1 + 5.4*Math.sqrt(t);
     const col = n.w >= 0 ? "var(--pos)" : "var(--neg)";
     const g = n.nd.mlabel || n.nd.group || "unlabelled";
-    parts.push(`<g class="nodeg n-${n.u}-${n.t}" data-u="${n.u}" data-t="${n.t}" data-w="${n.w}"
-        data-tip="L${n.nd.layer} #${n.nd.latent} · ${esc(g)}&#10;${n.nd.seedsin?"in seeds "+n.nd.seedsin.split("").join(", ")+"&#10;":""}${n.nd.mkind?esc(n.nd.mkind)+" · "+esc(n.nd.mconf)+" confidence&#10;":""}token &quot;${esc(toks[n.t]||"?")}&quot; (pos ${n.t})&#10;activation ${n.v.toFixed(3)} · weight ${n.w>=0?"+":""}${n.w.toFixed(4)}">
-      <circle cx="${x(n.t)}" cy="${yLayer(n.nd.layer)}" r="${r.toFixed(2)}" fill="${col}"/></g>`);
+    const where = n.inj
+      ? `constant over all ${T} tokens&#10;contribution ${n.w>=0?"+":""}${n.w.toFixed(4)} ${esc(D.target||"")}`
+      : `token &quot;${esc(toks[n.t]||"?")}&quot; (pos ${n.t})&#10;activation ${n.v.toFixed(3)} · weight ${n.w>=0?"+":""}${n.w.toFixed(4)}`;
+    parts.push(`<g class="nodeg n-${n.u}-${n.t}" data-u="${n.u}" data-t="${n.t}" data-w="${n.w}"${n.inj?' data-inj="1"':''}
+        data-tip="${esc(latName(n.nd))} · ${esc(g)}&#10;${n.nd.seedsin?"in seeds "+n.nd.seedsin.split("").join(", ")+"&#10;":""}${n.nd.mkind?esc(n.nd.mkind)+" · "+esc(n.nd.mconf)+" confidence&#10;":""}${n.inj?`value ${n.v.toFixed(3)} · `:""}${where}">
+      <circle cx="${nx(n)}" cy="${yLayer(n.nd.layer)}" r="${r.toFixed(2)}" fill="${col}"/></g>`);
+    if (n.inj) parts.push(`<text class="injlbl" x="${nx(n)}" y="${yLayer(n.nd.layer)+r+10}">${
+      esc((D.inject_features||[])[n.nd.latent] || "#"+n.nd.latent)}</text>`);
   }
 
   const ow = 112, oh = 18;
@@ -662,14 +704,18 @@ function buildGraph(i) {
 
   // A token is "hot" when at least one circuit latent fires on it. Each label
   // gets a transparent hit box so hovering anywhere in the column works.
-  const hotTok = new Set(nodes.map(n => n.t));
+  // Injected channels are excluded from the per-token tallies: they are on at
+  // every token by construction, so counting them made every token report the
+  // same extra few "latents firing" and folded a whole-molecule contribution
+  // into each token's net.
+  const hotTok = new Set(tokNodes.map(n => n.t));
   const byTok = new Map();
-  for (const n of nodes) byTok.set(n.t, (byTok.get(n.t) || 0) + n.w);
-  const yTok = TOP + D.n_layers*LANE + 14;
+  for (const n of tokNodes) byTok.set(n.t, (byTok.get(n.t) || 0) + n.w);
+  const yTok = TOP + nLanes*LANE + 14;
   toks.forEach((tk, t) => {
     parts.push(`<g class="tokg" data-t="${t}"
         data-tip="token &quot;${esc(tk)}&quot; at position ${t}&#10;${
-          byTok.has(t) ? `${nodes.filter(n=>n.t===t).length} latent(s) firing · net ${
+          byTok.has(t) ? `${tokNodes.filter(n=>n.t===t).length} latent(s) firing · net ${
             byTok.get(t)>=0?"+":""}${byTok.get(t).toFixed(4)}` : "no circuit latent fires here"}">
       <rect x="${x(t)-COL/2}" y="${TOP}" width="${COL}" height="${D.n_layers*LANE+24}" fill="transparent"/>
       <text class="tok${hotTok.has(t)?" hot":""}" x="${x(t)}" y="${yTok}">${esc(tk)}</text></g>`);
@@ -885,11 +931,11 @@ function highlightByToken(t) {
   const svg = document.querySelector("svg.graph");
   if (svg) svg.querySelectorAll(".edge,.nodeg").forEach(el => {
     const keep = el.classList.contains("nodeg")
-      ? +el.dataset.t === t
+      ? (el.dataset.inj === "1" || +el.dataset.t === t)
       : [...el.classList].some(c => c.endsWith("-" + t));
     el.classList.toggle("dim", !keep);
   });
-  const firing = new Set(GNODES.filter(n => n.t === t).map(n => n.u));
+  const firing = new Set(GNODES.filter(n => n.inj || n.t === t).map(n => n.u));
   document.querySelectorAll("#ctab tr[data-u]").forEach(tr =>
     tr.classList.toggle("tokhl", firing.has(+tr.dataset.u)));
   const badge = $("#sitecount");
@@ -986,8 +1032,21 @@ function applyHighlight(u, focus) {
   const badge = $("#sitecount");
   if (badge) {
     const nd = D.seeds[SEED].nodes.find(n => n.u === u);
+    // A token is not an atom. A ring-closure digit stands for the ring it
+    // closes and a bracket for the branch it opens, so parseTokens maps those
+    // to every atom involved and the depiction rings all of them. Four firing
+    // tokens lighting up most of a fused ring system is that mapping, not a
+    // mismatch -- but "fires on 4 tokens" beside it reads like one, so say how
+    // many atoms those tokens actually came to whenever the two differ.
+    const painted = new Set();
+    for (const h of hits) {
+      const I = TOK_INFO[h.t];
+      if (I) (I.atoms || []).forEach(a => painted.add(a));
+    }
+    const spread = painted.size && painted.size !== hits.length
+      ? ` · ${painted.size} atom${painted.size===1?"":"s"}` : "";
     badge.textContent = hits.length
-      ? `${latName(nd)}${(nd.mlabel||nd.group) ? " · " + (nd.mlabel||nd.group) : ""} — fires on ${hits.length} token${hits.length===1?"":"s"}`
+      ? `${latName(nd)}${(nd.mlabel||nd.group) ? " · " + (nd.mlabel||nd.group) : ""} — fires on ${hits.length} token${hits.length===1?"":"s"}${spread}`
       : `${latName(nd)} — fires nowhere on this molecule`;
     badge.style.visibility = "visible";
   }
