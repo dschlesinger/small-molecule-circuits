@@ -215,8 +215,11 @@
 <script>
 "use strict";
 const RUNS = [
-  {id:"aux_x4",  label:"aux x4 (1536 latents/layer)", seed:"2"},
-  {id:"aux_x10", label:"aux x10 (3840 latents/layer)"}
+  {id:"aux_x4",     label:"aux x4 (1536 latents/layer)", seed:"2"},
+  {id:"aux_x10",    label:"aux x10 (3840 latents/layer)"},
+  {id:"inject_x4",  label:"inject x4 (1536 + 4 injected)"},
+  {id:"inject_x2",  label:"inject x2 (768 + 4 injected)"},
+  {id:"plain_x2",   label:"plain x2 (768, no injection) \u2014 control"}
 ];
 const cache = {};
 let D = null, BIN = null, SEED = null, SEL = 0, FILTERED = [], HOVER = null;
@@ -227,9 +230,21 @@ const fmt = (v,n=3) => (v===null||v===undefined||Number.isNaN(v)) ? "–" : (+v)
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 /* ===================== binary accessors ===================== */
+/** Display name for a circuit feature. Nodes sitting one layer past the model's
+ *  real layers are injected channels: fixed per-molecule scalars added to every
+ *  layer's decode, outside the TopK budget. They have no encoder and are not
+ *  latents, so they are named by the feature they carry. */
+function latName(nd) {
+  const inj = D && D.inject_features;
+  if (inj && nd.layer === D.n_layers) return "inject " + (inj[nd.latent] || "#" + nd.latent);
+  return "L" + nd.layer + " #" + nd.latent;
+}
+function isInject(nd) { return !!(D && D.inject_features && nd.layer === D.n_layers); }
 function view(buf, spec) {
   if (!spec) return null;
-  const T = {i4:Int32Array, u2:Uint16Array, f4:Float32Array}[spec.type];
+  // i2 is a scaled int16: the per-molecule edge block, quantised against
+  // spec.scale so the file fits artifact hosting. Callers apply the scale.
+  const T = {i4:Int32Array, u2:Uint16Array, f4:Float32Array, i2:Int16Array}[spec.type];
   return new T(buf, spec.offset, spec.count);
 }
 function tokensOf(i) {
@@ -258,7 +273,8 @@ function molEdges(i) {
   const vals = BIN && BIN["edge_" + SEED];
   if (!defs.length || !vals) return [];
   const n = defs.length, base = i * n;
-  return defs.map((e, k) => ({...e, v: vals[base + k]}));
+  const sc = (D.binary["edge_" + SEED] || {}).scale || 1;
+  return defs.map((e, k) => ({...e, v: vals[base + k] * sc}));
 }
 
 /* ===================== the probe, decomposed ===================== */
@@ -592,7 +608,7 @@ function buildGraph(i) {
     const my = (y1 + y2) / 2;
     parts.push(`<path class="edge latedge e-${sn.u}-${a.t} e-${tn.u}-${b.t}"
       data-edge="${e.s}-${e.t}"
-      data-tip="L${sn.layer} #${sn.latent} &#8594; L${tn.layer} #${tn.latent}&#10;${esc(sn.mlabel || "unlabelled")}&#10;  &#8594; ${esc(tn.mlabel || "unlabelled")}&#10;this molecule: &#916;act ${e.v >= 0 ? "+" : ""}${e.v.toFixed(4)}&#10;corpus mean |&#916;| ${e.mean.toFixed(4)} · live on ${(e.live * 100).toFixed(0)}%"
+      data-tip="${latName(sn)} &#8594; ${latName(tn)}&#10;${esc(sn.mlabel || "unlabelled")}&#10;  &#8594; ${esc(tn.mlabel || "unlabelled")}&#10;this molecule: &#916;act ${e.v >= 0 ? "+" : ""}${e.v.toFixed(4)}&#10;corpus mean |&#916;| ${e.mean.toFixed(4)} · live on ${(e.live * 100).toFixed(0)}%"
       d="M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}"
       stroke="${e.v >= 0 ? 'var(--pos)' : 'var(--neg)'}" stroke-width="${sw.toFixed(2)}"
       opacity="${(0.25 + 0.5 * f).toFixed(2)}" stroke-dasharray="3 2" fill="none"/>`);
@@ -645,13 +661,14 @@ function render() {
     const nd = t.nd, w = Math.abs(t.c)/maxAbs*50, col = t.c>=0?"var(--pos)":"var(--neg)";
     const left = t.c>=0 ? 50 : 50-w;
     const grp = nd.mlabel
-      ? `<span class="grp">${esc(nd.mlabel)}</span><span class="kind k-${esc(nd.mkind||'')}">${esc(nd.mkind||'')}</span>${nd.mf1!==undefined?`<span class="f1">test F1 ${nd.mf1.toFixed(2)}</span>`:''}<button class="infob${nd.mnote?' warn':''}" data-note="${nd.u}" title="${nd.mnote?esc(nd.mnote.title):'Contribution charts for this latent'}" aria-label="${nd.mnote?'Why this label needs a caveat':'Contribution charts'}">i</button>`
-        + (nd.group ? `<span class="rdk">rdkit said: ${esc(nd.group)}</span>` : '')
-      : (nd.group
+      ? `<span class="grp">${esc(nd.mlabel)}</span><span class="kind k-${esc(nd.mkind||'')}">${esc(nd.mkind||'')}</span>${nd.mf1!=null?`<span class="f1">test F1 ${nd.mf1.toFixed(2)}</span>`
+          :(nd.mkind==='injected'?`<span class="f1" title="An injected channel is a fixed per-molecule scalar added to every layer's decode. Its label is its definition, so there is nothing to score.">not scored</span>`:'')}<button class="infob${nd.mnote?' warn':''}" data-note="${nd.u}" title="${nd.mnote?esc(nd.mnote.title):'Contribution charts for this latent'}" aria-label="${nd.mnote?'Why this label needs a caveat':'Contribution charts'}">i</button>`
+        + ((nd.group && !isInject(nd)) ? `<span class="rdk">rdkit said: ${esc(nd.group)}</span>` : '')
+      : ((nd.group && !isInject(nd))
           ? `<span class="rdk">rdkit: ${esc(nd.group)} ${fmt(nd.enrichment,1)}×</span>`
           : '<span class="nolabel">no label</span>');
     return `<tr class="${t.act>0?'':'off'}" data-u="${nd.u}">
-      <td class="mono">L${nd.layer} #${nd.latent}${nd.seedsin?`<span class="seeds" title="in seeds ${nd.seedsin.split('').join(', ')}">${nd.seedsin.length}/${Object.keys(D.seeds).length} seeds</span>`:''}</td><td>${grp}</td>
+      <td class="mono">${esc(latName(nd))}${nd.seedsin?`<span class="seeds" title="in seeds ${nd.seedsin.split('').join(', ')}">${nd.seedsin.length}/${Object.keys(D.seeds).length} seeds</span>`:''}</td><td>${grp}</td>
       <td class="r mono">${fmt(t.act,3)}</td>
       <td class="r mono ${t.c>=0?'pos':'neg'}">${t.c>=0?'+':''}${fmt(t.c,3)}</td>
       <td><div class="bar"><span class="mid" style="left:50%"></span>
@@ -939,8 +956,8 @@ function applyHighlight(u, focus) {
   if (badge) {
     const nd = D.seeds[SEED].nodes.find(n => n.u === u);
     badge.textContent = hits.length
-      ? `L${nd.layer} #${nd.latent}${(nd.mlabel||nd.group) ? " · " + (nd.mlabel||nd.group) : ""} — fires on ${hits.length} token${hits.length===1?"":"s"}`
-      : `L${nd.layer} #${nd.latent} — fires nowhere on this molecule`;
+      ? `${latName(nd)}${(nd.mlabel||nd.group) ? " · " + (nd.mlabel||nd.group) : ""} — fires on ${hits.length} token${hits.length===1?"":"s"}`
+      : `${latName(nd)} — fires nowhere on this molecule`;
     badge.style.visibility = "visible";
   }
 }
@@ -1072,7 +1089,8 @@ function openNote(nd) {
   const statline =
     `<table class="statt"><tbody>
       <tr><td>label</td><td>${nd.mlabel ? esc(nd.mlabel) : "&ndash;"}</td></tr>
-      <tr><td>test F1</td><td>${nd.mf1 !== undefined ? nd.mf1.toFixed(2) : "&ndash;"}</td></tr>
+      <tr><td>test F1</td><td>${nd.mf1 != null ? nd.mf1.toFixed(2)
+          : (nd.mkind==='injected' ? "not scored &mdash; label is a definition" : "&ndash;")}</td></tr>
       <tr><td>probe coefficient</td><td>${fmt(nd.coef, 4)}</td></tr>
       <tr><td>mean contribution</td><td>${fmt(mean, 4)}</td></tr>
       <tr><td>largest contribution</td><td>${fmt(absmax, 3)}</td></tr>
@@ -1080,9 +1098,9 @@ function openNote(nd) {
      </tbody></table>`;
   $("#note").innerHTML =
     `<button id="noteclose" aria-label="Close">&times;</button>`
-    + `<h2>${n ? esc(n.title) : `L${nd.layer} #${nd.latent}`}</h2>`
-    + `<p class="sub">L${nd.layer} #${nd.latent}`
-    + `${nd.mf1 !== undefined ? ` &middot; test F1 ${nd.mf1.toFixed(2)}` : ""}`
+    + `<h2>${n ? esc(n.title) : esc(latName(nd))}</h2>`
+    + `<p class="sub">${esc(latName(nd))}`
+    + `${nd.mf1 != null ? ` &middot; test F1 ${nd.mf1.toFixed(2)}` : ""}`
     + `${nd.seedsin ? ` &middot; seeds ${esc(nd.seedsin)}` : ""}`
     + ` &middot; ${esc((RUNS.find(r => r.id === $("#run").value) || {}).label
                                   || $("#run").value)} &middot; seed ${esc(SEED)}</p>`
