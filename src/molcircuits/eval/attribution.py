@@ -589,7 +589,25 @@ class LatentReplacementRunner:
         dev = next(clt.parameters()).device
         u = self._inject_grid(model_kwargs, smiles, dev)
         kill: dict[int, list[int]] = {}
+        n_real = len(model.active_layers)
         for l, i in ablate:
+            if int(l) == n_real:
+                # Pseudo-layer: an injected channel. It has no encoder and never
+                # passes TopK, so there is no activation to zero -- what gets
+                # ablated is the channel's value in the decode, which removes
+                # ``u_i W_inject^l`` from every layer at once.
+                if u is None:
+                    raise ValueError(
+                        f"ablate asked for injected channel {i} but this CLT has "
+                        "no injected features"
+                    )
+                if not 0 <= int(i) < u.shape[1]:
+                    raise ValueError(
+                        f"injected channel {i} out of range (n_inject={u.shape[1]})"
+                    )
+                u = u.clone()
+                u[:, int(i)] = 0.0
+                continue
             kill.setdefault(int(l), []).append(int(i))
 
         store: dict[int, torch.Tensor] = {}  # j -> acts [B*T, F]

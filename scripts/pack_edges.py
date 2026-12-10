@@ -36,6 +36,9 @@ from molcircuits.train.trainer import load_clt_from_checkpoint  # noqa: E402
 CKPT = {
     "aux_x10": "clt_aux_x10/clt_aux_x10/ckpt_150000.pt",
     "aux_x4": "clt_aux_x4/ckpt_150000.pt",
+    "inject_x4": "out/clt_inject_x4/ckpt_150000.pt",
+    "inject_x2": "out/clt_inject_x2",
+    "plain_x2": "out/clt_x2",
 }
 
 
@@ -62,6 +65,11 @@ def main(argv=None):
     model = build_model(cfg.model)
     runner = LatentReplacementRunner(model, clt)
     dev = next(clt.parameters()).device
+    L_REAL = int(clt.n_layers)
+    inj_names = list(getattr(clt, "inject_features", []) or [])
+    if inj_names:
+        print(f"  injected channels at pseudo-layer L{L_REAL}: "
+              f"{', '.join(inj_names)} (sources only)", flush=True)
 
     smiles = [m["s"] for m in D["molecules"]]
 
@@ -70,8 +78,15 @@ def main(argv=None):
         nodes = s["nodes"]
         layers = np.array([n["layer"] for n in nodes])
         latents = np.array([n["latent"] for n in nodes])
+        # Nodes at pseudo-layer L_REAL are injected channels, not latents. They
+        # are always-on decoder terms, so they can be SOURCES (ablate the channel
+        # and every layer's reconstruction changes) but never TARGETS -- they
+        # have no encoder, so nothing upstream can move them. A plain
+        # ``layers[i] < layers[j]`` would get this exactly backwards and make
+        # them targets of everything.
+        is_inj = layers == L_REAL
         pairs = [(i, j) for i in range(len(nodes)) for j in range(len(nodes))
-                 if layers[i] < layers[j]]
+                 if not is_inj[j] and (is_inj[i] or layers[i] < layers[j])]
         if not pairs:
             s["edges"] = []
             print(f"  seed {sk}: single-layer circuit, no edges", flush=True)
@@ -90,7 +105,7 @@ def main(argv=None):
             with torch.no_grad():
                 a0 = runner.run(kwargs, graph=graph, smiles=sm_chunk)
                 base = {j: (a0[layers[j], :, :, latents[j]] * m).sum(dim=1)
-                        for j in range(len(nodes)) if layers[j] > layers.min()}
+                        for j in range(len(nodes)) if not is_inj[j]}
                 for i in srcs:
                     aj = runner.run(kwargs, graph=graph,
                                     ablate=[(int(layers[i]), int(latents[i]))],

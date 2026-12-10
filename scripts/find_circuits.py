@@ -81,6 +81,7 @@ from molcircuits.eval.attribution import (  # noqa: E402
     spearman,
     verify_attribution,
 )
+from molcircuits.data.features import molecule_features
 from molcircuits.eval.latent_labels import label_latents, murcko_scaffold  # noqa: E402
 from molcircuits.models.registry import build_model  # noqa: E402
 from molcircuits.train.trainer import load_clt_from_checkpoint  # noqa: E402
@@ -171,6 +172,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=int,
         default=256,
         help="molecules used for the propagated ablation check (it is O(top_n) passes)",
+    )
+    p.add_argument(
+        "--no-inject-features",
+        action="store_true",
+        help="for a CLT trained with injected features (mw/len/...), leave them "
+             "OUT of the circuit search. By default they compete for circuit "
+             "slots like any latent, because they are part of the reconstruction "
+             "the transcoder actually performs.",
     )
     p.add_argument("--label-top", type=int, default=40, help="circuit latents to label")
     p.add_argument("--label-top-n-mols", type=int, default=32)
@@ -312,8 +321,25 @@ def scaffold_split(
 # feature extraction (one pass over the model per feature family)
 # ======================================================================================
 @torch.no_grad()
-def extract_latent_features(model, clt, smiles, batch_size=32):
-    """Return ``(mean_pooled [N, L*F], max_pooled [N, L, F], live [L, F])``.
+def extract_latent_features(model, clt, smiles, batch_size=32, inject_names=None):
+    """Return ``(mean_pooled [N, Le*F], max_pooled [N, L, F], live [Le, F])``.
+
+    ``inject_names`` makes the CLT's injected channels candidate circuit
+    features. They are not TopK latents -- they enter only the decode path, as
+    ``+ W_inject^l u`` -- so they have no encoder and cannot be found by
+    ``clt.encode``. They are appended as a **pseudo-layer** ``L``: column
+    ``L*F + j`` holds feature ``j``'s per-molecule value, and ``live[L, j]`` is
+    True for ``j < n_inject`` and False for the padding. Keeping them in their
+    own ``F``-wide block means every ``u // F`` / ``u % F`` index calculation
+    downstream keeps working untouched.
+
+    The values must match what the transcoder actually received. Training
+    (``MLPActivationSource``), ``replacement.py`` and ``attribution.py`` all
+    build the grid from ``model.token_mask(kwargs)`` with special tokens KEPT,
+    so the length features count CLS/SEP. The pooling mask below does not --
+    pooling drops specials -- so the two masks are computed separately here on
+    purpose. Using the pooling mask would silently shift every length feature
+    by two tokens.
 
     One pass. ``mean_pooled`` feeds the probe, ``max_pooled`` feeds the latent
     labeller, ``live`` is the empirical set of latents that ever fire on this
@@ -322,24 +348,39 @@ def extract_latent_features(model, clt, smiles, batch_size=32):
     their encoder rows annihilated.
     """
     L, F = clt.n_layers, clt.d_latent
+    inject_names = list(inject_names or [])
+    n_inj = len(inject_names)
+    Le = L + 1 if n_inj else L
+    if n_inj > F:
+        raise ValueError(f"{n_inj} injected features do not fit in an F={F} block")
     n = len(smiles)
-    mean_pooled = np.zeros((n, L * F), dtype=np.float32)
+    mean_pooled = np.zeros((n, Le * F), dtype=np.float32)
     max_pooled = torch.zeros(n, L, F, dtype=torch.float32)
-    live = torch.zeros(L, F, dtype=torch.bool)
+    live = torch.zeros(Le, F, dtype=torch.bool)
+    if n_inj:
+        live[L, :n_inj] = True
     dev = next(clt.parameters()).device
     off = 0
     t0 = time.time()
     for chunk in batched(iter(smiles), batch_size):
-        io = model.mlp_io(chunk, keep_special_tokens=False)
+        kwargs = model.tokenize(chunk)
+        io = model.mlp_io(kwargs, keep_special_tokens=False)
         Ld, B, T, d = io.inputs.shape
         acts, _ = clt.encode(io.inputs.reshape(Ld, B * T, d).to(dev, torch.float32))
         acts = acts.reshape(Ld, B, T, -1)
         m = io.mask.to(dev).unsqueeze(0).unsqueeze(-1).to(acts.dtype)
         mp = (acts * m).sum(dim=2) / m.sum(dim=2).clamp_min(1.0)  # [L, B, F]
         xp = acts.masked_fill(m == 0, 0.0).max(dim=2).values  # [L, B, F]
-        mean_pooled[off : off + B] = mp.permute(1, 0, 2).reshape(B, L * F).cpu().numpy()
+        mean_pooled[off : off + B, : L * F] = (
+            mp.permute(1, 0, 2).reshape(B, L * F).cpu().numpy()
+        )
+        if n_inj:
+            # Special tokens kept, to match how the CLT was fed during training.
+            n_tok_full = model.token_mask(kwargs).sum(dim=1).cpu()
+            u = molecule_features(list(chunk), inject_names, n_tokens=n_tok_full)
+            mean_pooled[off : off + B, L * F : L * F + n_inj] = u.cpu().numpy()
         max_pooled[off : off + B] = xp.permute(1, 0, 2).cpu()
-        live |= (acts != 0).any(dim=2).any(dim=1).cpu()
+        live[:L] |= (acts != 0).any(dim=2).any(dim=1).cpu()
         off += B
         if off % (batch_size * 20) == 0:
             print(f"    latents {off}/{n}  ({time.time() - t0:.0f}s)", flush=True)
@@ -493,9 +534,24 @@ def main(argv: list[str] | None = None) -> int:
     cfg.model.device = args.device
     model = build_model(cfg.model)
     L, F = clt.n_layers, clt.d_latent
+    inject_names = [] if args.no_inject_features else list(
+        getattr(clt, "inject_features", []) or []
+    )
+    n_inj = len(inject_names)
+    Le = L + 1 if n_inj else L           # pseudo-layer L holds injected channels
     print(f"model  : {model.describe()}")
     print(f"clt    : L={L} d_model={clt.d_model} d_latent={F} k={clt.k} "
           f"cross_layer={clt.cross_layer}")
+    if getattr(clt, "n_inject", 0):
+        if n_inj:
+            print(f"inject : {n_inj} injected channels ({'+'.join(inject_names)}) "
+                  f"enter the search as pseudo-layer L{L}. They are part of the "
+                  f"decode, not the TopK budget, so they have no encoder and "
+                  f"cannot be ablated by the replacement model.")
+        else:
+            print(f"inject : CLT has {clt.n_inject} injected channels "
+                  f"({'+'.join(clt.inject_features)}) but --no-inject-features "
+                  f"was passed; they stay in the reconstruction and out of the search.")
 
     # ---- 2. data + scaffold split -----------------------------------------------
     smiles, y = read_pxr_csv(args.csv, args.smiles_column, args.target_column)
@@ -548,11 +604,17 @@ def main(argv: list[str] | None = None) -> int:
 
     # ---- 3. features --------------------------------------------------------------
     print("features: encoding latents ...", flush=True)
-    Xlat, max_pooled, live = extract_latent_features(model, clt, smiles, args.batch_size)
-    n_live = int(live.sum())
-    per_layer_live = live.sum(dim=1).tolist()
+    Xlat, max_pooled, live = extract_latent_features(
+        model, clt, smiles, args.batch_size, inject_names=inject_names
+    )
+    live_latent = live[:L]                       # real latents only
+    n_live = int(live_latent.sum())
+    per_layer_live = live_latent.sum(dim=1).tolist()
     print(f"  live latents: {n_live}/{L * F} ({n_live / (L * F):.1%}) "
           f"per layer {per_layer_live}")
+    if n_inj:
+        print(f"  + {n_inj} injected channels as pseudo-layer L{L}: "
+              f"{', '.join(inject_names)}")
     print("features: encoding raw hidden states ...", flush=True)
     Xfinal, Xmlp = extract_hidden_features(model, smiles, args.batch_size)
 
@@ -576,7 +638,7 @@ def main(argv: list[str] | None = None) -> int:
     live_cols = np.flatnonzero(live.reshape(-1).numpy())
     live_scores = fit(Xlat[:, live_cols][tr], y[tr], Xlat[:, live_cols][te], y[te])
 
-    print(f"  latents (all {L * F})     test {metric}={full_scores['primary']:.4f} "
+    print(f"  latents (all {Le * F})     test {metric}={full_scores['primary']:.4f} "
           f"r2={full_scores['r2']:.4f}   (select {full_scores_sel['primary']:.4f})")
     print(f"  latents (live {n_live})   test {metric}={live_scores['primary']:.4f}")
     print(f"  hidden: final layer      test {metric}={base_final['primary']:.4f} "
@@ -586,13 +648,50 @@ def main(argv: list[str] | None = None) -> int:
 
     # ---- 5. attribution --------------------------------------------------------------
     readout = LinearLatentReadout.from_sklearn(
-        full_model, scaler=full_scaler, n_features=L * F
+        full_model, scaler=full_scaler, n_features=Le * F
+    )
+    # The gradient pass can only see real latents, so it gets a readout
+    # truncated to them. Dropping the injected terms changes nothing about
+    # d(yhat)/d(acts): they are constants with respect to the latents.
+    readout_latent = (
+        readout
+        if not n_inj
+        else LinearLatentReadout(
+            coef=np.asarray(full_model.coef_).ravel()[: L * F],
+            intercept=float(np.ravel(full_model.intercept_)[0]),
+            mean=np.asarray(full_scaler.mean_).ravel()[: L * F],
+            scale=np.asarray(full_scaler.scale_).ravel()[: L * F],
+            n_features=L * F,
+        )
     )
     print("attrib : gradient x activation over the train split ...", flush=True)
     train_smiles = [smiles[i] for i in tr]
-    attr = attribute(
-        model, clt, train_smiles, readout, batch_size=args.batch_size, live=live
+    attr_latent = attribute(
+        model, clt, train_smiles, readout_latent,
+        batch_size=args.batch_size, live=live_latent,
     )
+    attr = attr_latent
+    if n_inj:
+        # `attribute` computes sum_t acts * d(yhat)/d(acts) = coef * pooled / scale
+        # -- grad x activation, uncentred. An injected channel is constant over
+        # tokens, so the same quantity is closed-form and needs no pass.
+        import dataclasses
+
+        cj = np.asarray(full_model.coef_).ravel()[L * F : L * F + n_inj]
+        sj = np.asarray(full_scaler.scale_).ravel()[L * F : L * F + n_inj]
+        u_tr = Xlat[tr][:, L * F : L * F + n_inj].astype(np.float64)
+        contrib = u_tr * (cj / np.maximum(sj, 1e-12))[None, :]
+        pad_abs = torch.zeros(Le, F)
+        pad_sgn = torch.zeros(Le, F)
+        pad_abs[:L] = attr_latent.mean_abs
+        pad_sgn[:L] = attr_latent.mean_signed
+        pad_abs[L, :n_inj] = torch.as_tensor(np.abs(contrib).mean(0), dtype=torch.float32)
+        pad_sgn[L, :n_inj] = torch.as_tensor(contrib.mean(0), dtype=torch.float32)
+        attr = dataclasses.replace(
+            attr_latent, mean_abs=pad_abs, mean_signed=pad_sgn, live=live
+        )
+        print(f"  injected-channel attribution: " + ", ".join(
+            f"{nm}={float(pad_abs[L, j]):.5f}" for j, nm in enumerate(inject_names)))
     print(f"  mean|attr| over live latents: {float(attr.mean_abs[live].mean()):.5f}  "
           f"max {float(attr.mean_abs.max()):.5f}")
     dead_mass = float(attr.mean_abs[~live].sum())
@@ -675,16 +774,20 @@ def main(argv: list[str] | None = None) -> int:
         print("  !! NO circuit prefix reached the threshold, even using every live latent.")
     else:
         print(f"  circuit size = {hit} latents "
-              f"({hit / n_live:.2%} of live, {hit / (L * F):.2%} of all)")
+              f"({hit / n_live:.2%} of live, {hit / (Le * F):.2%} of all)")
 
     circuit_cols = ranked[: (hit or len(ranked))]
     circuit_latents = [(int(c // F), int(c % F)) for c in circuit_cols]
     # The circuit is now fixed. Only here does `test` get used, exactly once.
     circuit_scores = fit(Xlat[:, circuit_cols][tr], y[tr], Xlat[:, circuit_cols][te], y[te])
     circuit_scores_sel = fit(Xlat[:, circuit_cols][tr], y[tr], Xlat[:, circuit_cols][se], y[se])
-    layer_hist = [sum(1 for l, _ in circuit_latents if l == li) for li in range(L)]
-    print(f"  per-layer circuit latents: {layer_hist} "
+    layer_hist = [sum(1 for l, _ in circuit_latents if l == li) for li in range(Le)]
+    print(f"  per-layer circuit latents: {layer_hist[:L]} "
           f"(live per layer {per_layer_live})")
+    if n_inj:
+        picked = [inject_names[i] for l, i in circuit_latents if l == L and i < n_inj]
+        print(f"  injected channels in the circuit: "
+              f"{', '.join(picked) if picked else 'none'}")
     sel_s, test_s = circuit_scores_sel["primary"], circuit_scores["primary"]
     print(f"  circuit {metric}: select={sel_s:.4f} (search picked k here) "
           f"-> TEST={test_s:.4f}")
@@ -699,15 +802,20 @@ def main(argv: list[str] | None = None) -> int:
 
     # ---- 7. verification ----------------------------------------------------------------
     print("verify : attribution vs real ablation ...", flush=True)
+    # Verification ablates latents inside the replacement model, which has no
+    # slot for an injected channel -- they are decoder-side and always on. So
+    # both checks run against the real latents only.
     v_direct = verify_attribution(
-        model, clt, train_smiles, readout, attr,
-        top_n=args.verify_top_n, mode="direct", batch_size=args.batch_size, restrict=live,
+        model, clt, train_smiles, readout_latent, attr_latent,
+        top_n=args.verify_top_n, mode="direct", batch_size=args.batch_size,
+        restrict=live_latent,
     )
     print(f"  {v_direct}")
     sub = train_smiles[: args.verify_molecules]
     v_prop = verify_attribution(
-        model, clt, sub, readout, attr,
-        top_n=args.verify_top_n, mode="propagated", batch_size=args.batch_size, restrict=live,
+        model, clt, sub, readout_latent, attr_latent,
+        top_n=args.verify_top_n, mode="propagated", batch_size=args.batch_size,
+        restrict=live_latent,
     )
     print(f"  {v_prop}")
     if not v_prop.trustworthy:
@@ -737,6 +845,21 @@ def main(argv: list[str] | None = None) -> int:
     for l, i in to_label:
         lab = labels_by_key.get((l, i))
         best = (lab or {}).get("enrichments") or [{}]
+        if n_inj and l == L:
+            # An injected channel's identity is known exactly; there is nothing
+            # to infer and no enrichment test to run.
+            rows.append({
+                "rank": rank_of[l * F + i],
+                "layer": l, "latent": i,
+                "attribution": float(attr.mean_abs[l, i]),
+                "signed": float(attr.mean_signed[l, i]),
+                "sign": ("raises" if float(attr.mean_signed[l, i]) > 0 else "lowers"),
+                "injected": inject_names[i] if i < n_inj else None,
+                "group": f"injected:{inject_names[i]}" if i < n_inj else None,
+                "enrichment": None, "p_value": None,
+                "n_active_molecules": None, "top_smiles": [],
+            })
+            continue
         rows.append(
             {
                 "rank": rank_of[l * F + i],
@@ -776,9 +899,13 @@ def main(argv: list[str] | None = None) -> int:
                   "n_train": int(len(tr)), "n_select": int(len(se)),
                   "n_test": int(len(te)), **split_stats},
         "clt": {"n_layers": L, "d_model": clt.d_model, "d_latent": F, "k": clt.k,
-                "cross_layer": clt.cross_layer},
+                "cross_layer": clt.cross_layer,
+                "inject_features": list(getattr(clt, "inject_features", []) or []),
+                "inject_in_search": inject_names,
+                "inject_pseudo_layer": L if n_inj else None},
         "live_latents": {"n": n_live, "total": L * F, "fraction": n_live / (L * F),
-                         "per_layer": per_layer_live},
+                         "per_layer": per_layer_live,
+                         "n_injected": n_inj},
         "probes": {
             "scored_on": "test" if not two_way else "test (== select, two-way fallback)",
             "latents_all": full_scores,

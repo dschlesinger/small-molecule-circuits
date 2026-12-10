@@ -35,7 +35,8 @@ TRAIN, SELECT, TEST, UNBLINDED = 0, 1, 2, 3
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--run", required=True, choices=["aux_x10", "aux_x4"])
+    p.add_argument("--run", required=True,
+                   help="viz export basename, e.g. aux_x4 or inject_x4")
     p.add_argument("--data", type=Path, default=Path("viz/data"))
     p.add_argument("--out", type=Path, default=None)
     p.add_argument("--examples", type=int, default=4)
@@ -94,6 +95,17 @@ def main(argv=None):
     fire_mol, fire_tokix, fire_u = fire_mol[ok], fire_tokix[ok], au[ok]
 
     # ---- node metadata and edges, pooled across seeds -------------------------
+    # Injected channels sit at pseudo-layer L and are not latents: no encoder,
+    # no TopK, always on. They can be edge sources but never targets, and their
+    # identity is known rather than inferred, so they are named by feature.
+    L_REAL = int(D["n_layers"])
+    INJ = list(D.get("inject_features") or [])
+
+    def nice(key):
+        if INJ and key[0] == L_REAL:
+            return f"INJECTED:{INJ[key[1]]}" if key[1] < len(INJ) else f"INJECTED:#{key[1]}"
+        return f"L{key[0]} #{key[1]}"
+
     meta: dict[tuple, dict] = {}
     seen: dict[tuple, int] = defaultdict(int)
     out_edges = defaultdict(list)   # source key -> [(target key, share, mean)]
@@ -129,8 +141,12 @@ def main(argv=None):
         rows = []
         for other, vs in agg.items():
             rows.append({
-                "latent": f"L{other[0]} #{other[1]}",
-                "label": (meta.get(other) or {}).get("mlabel") or "(unlabelled)",
+                "latent": nice(other),
+                "label": (
+                    f"injected feature {INJ[other[1]]}"
+                    if (INJ and other[0] == L_REAL and other[1] < len(INJ))
+                    else (meta.get(other) or {}).get("mlabel") or "(unlabelled)"
+                ),
                 "share_of_target_input": round(float(np.mean([v[0] for v in vs])), 3),
                 "mean_abs_delta": round(float(np.mean([v[1] for v in vs])), 4),
                 "live_frac": round(float(np.mean([v[2] for v in vs])), 3),
@@ -152,10 +168,13 @@ def main(argv=None):
 
         ups, downs = pool(in_edges.get(key_, [])), pool(out_edges.get(key_, []))
         cz = conc.get(key_) or []
+        is_inj = bool(INJ) and key_[0] == L_REAL
         pack = {
             "run": args.run,
-            "latent": f"L{key_[0]} #{key_[1]}",
+            "latent": nice(key_),
             "layer": key_[0], "index": key_[1],
+            "is_injected_channel": is_inj,
+            "injected_feature": (INJ[key_[1]] if is_inj and key_[1] < len(INJ) else None),
             "in_n_seeds": seen[key_],
             "current_label": n.get("mlabel"),
             "current_kind": n.get("mkind"),
@@ -180,6 +199,22 @@ def main(argv=None):
                  "n_sources": int(np.mean([c[2] for c in cz]))}
                 if cz else None),
         }
+
+        if is_inj:
+            # Constant across every token of a molecule, so "which tokens does
+            # it fire on" has no content: it fires on all of them, by
+            # construction. Drop those fields rather than ship a uniform
+            # distribution that reads like a finding.
+            for k in ("top_tokens_share_of_firings", "hit_rate_per_token",
+                      "top_prev_token", "top_next_token", "median_position",
+                      "position_iqr", "fires_on_tokens"):
+                pack.pop(k, None)
+            pack["note"] = (
+                "Injected channel: a fixed per-molecule scalar added to every "
+                "layer's decode (+W_inject^l u) outside the TopK budget. Its "
+                "identity is known, not inferred. What is worth judging is what "
+                "it feeds downstream."
+            )
 
         # a few test molecules, for the eye only
         ex = []

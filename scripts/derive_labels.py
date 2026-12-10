@@ -149,7 +149,25 @@ def main(argv):
         mol_of_act = np.searchsorted(c["aoff"], np.arange(len(c["au"])), "right") - 1
         npos = int(c["pos_t"].max()) + 1
         out, res = {}, []
+        L_REAL = int(D["n_layers"])
+        INJ = list(D.get("inject_features") or [])
         for (l, i), nd in sorted(meta.items(), key=lambda kv: -(kv[1].get("attribution") or 0)):
+            if INJ and l == L_REAL:
+                # An injected channel is a known per-molecule scalar added to
+                # every layer's decode, outside the TopK budget. It is "on" at
+                # every token by construction, so the predicate search would
+                # fit it "every token" at F1 1.0 and call that a finding. Its
+                # label is its definition.
+                nm = INJ[i] if i < len(INJ) else f"#{i}"
+                ss = "".join(sk for sk in sorted(D["seeds"])
+                             if any(x["latent"] == i and x["layer"] == l
+                                    for x in D["seeds"][sk]["nodes"]))
+                out[f"L{l}#{i}"] = dict(
+                    label=f"injected feature '{nm}' (always on, not a latent)",
+                    kind="injected", seeds=ss, confidence="exact",
+                    test_f1=None, derive_f1=None,
+                    test_precision=None, test_recall=None)
+                continue
             jj = np.where(c["au"] == nd["u"])[0]
             fire = np.zeros(c["T"], dtype=bool)
             f = c["lin"][mol_of_act[jj], c["atok"][jj]]
@@ -188,6 +206,9 @@ def main(argv):
               f"(train+select), scored on {int(TST.sum()):,} (test) | "
               f"{int(UNB.sum()):,} unblinded untouched")
         print(f"{'latent':<11}{'seeds':<7}{'label':<50}{'TESTF1':>7}{'prec':>7}{'rec':>7}")
+        ninj = sum(1 for v in out.values() if v["kind"] == "injected")
+        if ninj:
+            print(f"  ({ninj} injected channels named, not fitted)")
         for f1, l, i, ss, name, pr, rc in sorted(res, reverse=True):
             print(f"L{l} #{i:<6}{ss:<7}{name[:48]:<50}{f1:>7.2f}{pr:>7.1%}{rc:>7.1%}")
     return doc

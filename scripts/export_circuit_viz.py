@@ -131,22 +131,42 @@ def read_names(csv_path: str, smiles_col: str, name_col: str) -> dict[str, str]:
     return out
 
 
-def extract_per_token(model, clt, smiles, union_cols, batch_size, log=print):
+def extract_per_token(model, clt, smiles, union_cols, batch_size, log=print,
+                      inject_names=None):
     """Mean-pooled matrix plus sparse per-token activations for the union latents.
 
     Returns ``(mean_pooled[N, U], token_ids[list], entries[list])`` where each
     entry is ``(molecule, token_pos, u, value)`` for every non-zero activation
     of a union latent. ``token_ids`` excludes special tokens, matching the
     activations, so position *t* in both refers to the same atom.
+
+    Injected channels
+    -----------------
+    A column whose layer index is ``L`` (one past the last real layer) is an
+    injected channel, not a latent. It has no encoder and never passes through
+    TopK: the decode adds ``W_inject^l u`` at **every** token, so its per-token
+    activation is its per-molecule value repeated across the sequence. That is
+    what gets written here, which makes the mean-pooled column reproduce the
+    value exactly and makes the channel show up in the graph as the always-on
+    row it actually is.
     """
     import torch
 
     from molcircuits.data.smiles import batched
 
     L, F = clt.n_layers, clt.d_latent
+    inject_names = list(inject_names or [])
+    n_inj = len(inject_names)
     n, U = len(smiles), len(union_cols)
     layer_of = np.asarray([c // F for c in union_cols])
     idx_of = np.asarray([c % F for c in union_cols])
+    is_inj = layer_of == L
+    lat_pos = np.flatnonzero(~is_inj)
+    inj_pos = np.flatnonzero(is_inj)
+    if inj_pos.size and not n_inj:
+        raise ValueError("union contains pseudo-layer columns but no inject_names given")
+    lat_layer, lat_idx = layer_of[lat_pos], idx_of[lat_pos]
+    inj_feat = idx_of[inj_pos]
 
     mean_pooled = np.zeros((n, U), dtype=np.float32)
     token_ids: list[list[int]] = []
@@ -159,7 +179,8 @@ def extract_per_token(model, clt, smiles, union_cols, batch_size, log=print):
     off = 0
     t0 = time.time()
     for chunk in batched(iter(smiles), batch_size):
-        io = model.mlp_io(chunk, keep_special_tokens=False)
+        kwargs = model.tokenize(chunk)
+        io = model.mlp_io(kwargs, keep_special_tokens=False)
         Ld, B, T, d = io.inputs.shape
         with torch.no_grad():
             acts, _ = clt.encode(io.inputs.reshape(Ld, B * T, d).to(dev, torch.float32))
@@ -168,10 +189,28 @@ def extract_per_token(model, clt, smiles, union_cols, batch_size, log=print):
         m = mask.unsqueeze(0).unsqueeze(-1).to(acts.dtype)
         mp = (acts * m).sum(dim=2) / m.sum(dim=2).clamp_min(1.0)  # [L, B, F]
         flat = mp.permute(1, 0, 2).reshape(B, L * F).cpu().numpy()
-        mean_pooled[off : off + B] = flat[:, union_cols]
+        u_vals = None
+        if inj_pos.size:
+            # Special tokens kept, matching how the CLT was fed in training.
+            from molcircuits.data.features import molecule_features
+
+            n_tok_full = model.token_mask(kwargs).sum(dim=1).cpu()
+            u_vals = molecule_features(
+                list(chunk), inject_names, n_tokens=n_tok_full
+            ).to(dev, acts.dtype)  # [B, n_inj]
+        for k, c in enumerate(union_cols):
+            if is_inj[k]:
+                mean_pooled[off : off + B, k] = u_vals[:, idx_of[k]].cpu().numpy()
+            else:
+                mean_pooled[off : off + B, k] = flat[:, c]
 
         # [B, T, U] -- only the union latents, zeroed outside the real tokens
-        sel = acts[layer_of, :, :, idx_of]  # [U, B, T]
+        sel = torch.zeros(U, B, T, dtype=acts.dtype, device=acts.device)
+        if lat_pos.size:
+            sel[lat_pos] = acts[lat_layer, :, :, lat_idx]
+        if inj_pos.size:
+            # constant along T: injection is added at every token
+            sel[inj_pos] = u_vals[:, inj_feat].T[:, :, None].expand(len(inj_pos), B, T)
         sel = sel.permute(1, 2, 0)  # [B, T, U]
         sel = sel.masked_fill(~mask.unsqueeze(-1), 0.0)
         nz = torch.nonzero(sel > 0, as_tuple=False).cpu().numpy()
@@ -329,6 +368,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[viz] + {len(xs)} held-out molecules tagged '{args.extra_tag}' "
               f"(excluded from the split and the probe fit)")
 
+    # Injected channels live at pseudo-layer L. Every run must agree on them,
+    # for the same reason every run must share a checkpoint: column L*F + j
+    # means a different feature otherwise.
+    inject_sets = {tuple(r.get("clt", {}).get("inject_in_search") or []) for _, r in runs}
+    if len(inject_sets) > 1:
+        raise SystemExit(f"runs disagree on injected features: {inject_sets}")
+    inject_names = list(inject_sets.pop()) if inject_sets else []
+    if inject_names:
+        print(f"[viz] injected channels as pseudo-layer L{L}: {', '.join(inject_names)}")
+
     union: list[tuple[int, int]] = []
     seen: set[tuple[int, int]] = set()
     for _, r in runs:
@@ -343,7 +392,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print("[viz] encoding latents (with per-token detail) ...", flush=True)
     acts_mean, token_ids, entries = extract_per_token(
-        model, clt, smiles, union_cols, args.batch_size
+        model, clt, smiles, union_cols, args.batch_size, inject_names=inject_names
     )
     acts = acts_mean.astype(np.float64)
     print(f"[viz] {len(entries[0])} non-zero (token, latent) pairs")
@@ -351,14 +400,28 @@ def main(argv: list[str] | None = None) -> int:
     # ---- latent -> latent edges, direct residual path ---------------------------
     Wenc = clt.W_enc.detach().float().cpu()          # [L, d, F]
     Wdec = [p.detach().float().cpu() for p in clt.W_dec]  # Wdec[tgt][src] = [F, d]
+    Winj = (clt.W_inject.detach().float().cpu()
+            if getattr(clt, "n_inject", 0) else None)   # [L, n_inject, d]
     edges = []
     for si, (ls, i) in enumerate(union):
         for ti, (lt, j) in enumerate(union):
-            if lt <= ls:
-                continue
-            v = torch.zeros(clt.d_model)
-            for m in range(ls, lt):
-                v = v + Wdec[m][ls][i]
+            if lt >= L:
+                continue           # an injected channel has no encoder: never a target
+            if ls == L:
+                # Injected source. It is added to EVERY layer's decode, not only
+                # the layers at or above its own, so the path into layer `lt`
+                # sums over all m < lt.
+                if Winj is None:
+                    continue
+                v = torch.zeros(clt.d_model)
+                for m in range(0, lt):
+                    v = v + Winj[m][i]
+            else:
+                if lt <= ls:
+                    continue
+                v = torch.zeros(clt.d_model)
+                for m in range(ls, lt):
+                    v = v + Wdec[m][ls][i]
             w = float(v @ Wenc[lt][:, j])
             if abs(w) > 1e-6:
                 edges.append([si, ti, round(w, 5)])
@@ -476,6 +539,8 @@ def main(argv: list[str] | None = None) -> int:
         "target": target_col, "objective": objective,
         "metric": first.get("metric", "Spearman"), "note": first.get("note", ""),
         "n_layers": L, "d_latent": F, "n_seeds": len(seeds),
+        "inject_features": inject_names,
+        "inject_pseudo_layer": L if inject_names else None,
         "latents": [list(k) for k in union],
         "latent_seed_count": appears,
         "edges": edges,
