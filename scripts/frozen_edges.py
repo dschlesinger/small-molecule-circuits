@@ -41,6 +41,9 @@ from molcircuits.train.trainer import load_clt_from_checkpoint  # noqa: E402
 CKPT = {
     "aux_x10": "clt_aux_x10/clt_aux_x10/ckpt_150000.pt",
     "aux_x4": "clt_aux_x4/ckpt_150000.pt",
+    "inject_x1": "out/clt_inject_x1",
+    "inject_x10": "out/clt_inject_x10/ckpt_150000.pt",
+    "plain_x1": "out/clt_x1",
 }
 
 

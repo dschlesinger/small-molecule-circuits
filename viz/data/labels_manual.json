@@ -2641,6 +2641,932 @@
      }
     ]
    }
+  },
+  "inject_x10": {
+   "L3#2": {
+    "label": "injected feature 'log_len' (always on, not a latent)",
+    "kind": "injected",
+    "seeds": "01234",
+    "confidence": "exact",
+    "test_f1": null,
+    "derive_f1": null,
+    "test_precision": null,
+    "test_recall": null
+   },
+   "L0#1904": {
+    "label": "every token at index 11-18",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.988,
+    "derive_f1": 0.983,
+    "test_precision": 0.9992,
+    "test_recall": 0.9767
+   },
+   "L3#0": {
+    "label": "injected feature 'mw' (always on, not a latent)",
+    "kind": "injected",
+    "seeds": "01234",
+    "confidence": "exact",
+    "test_f1": null,
+    "derive_f1": null,
+    "test_precision": null,
+    "test_recall": null
+   },
+   "L3#1": {
+    "label": "injected feature 'len' (always on, not a latent)",
+    "kind": "injected",
+    "seeds": "01234",
+    "confidence": "exact",
+    "test_f1": null,
+    "derive_f1": null,
+    "test_precision": null,
+    "test_recall": null
+   },
+   "L0#2257": {
+    "label": "every token at index 6-13",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.94,
+    "derive_f1": 0.939,
+    "test_precision": 0.892,
+    "test_recall": 0.9938
+   },
+   "L0#264": {
+    "label": "token indices 18,31,40,63,86,100,136,148,160",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "medium",
+    "test_f1": 0.893,
+    "derive_f1": 0.883,
+    "test_precision": 0.9895,
+    "test_recall": 0.8132
+   },
+   "L0#954": {
+    "label": "token indices 10,19,32,36,41,45,91,92,114,115,119,128",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "medium",
+    "test_f1": 0.883,
+    "derive_f1": 0.885,
+    "test_precision": 0.9532,
+    "test_recall": 0.8226
+   },
+   "L0#1599": {
+    "label": "every token at index 17-22",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.924,
+    "derive_f1": 0.919,
+    "test_precision": 0.8889,
+    "test_recall": 0.961
+   },
+   "L0#2838": {
+    "label": "every token at index 33-42",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "medium",
+    "test_f1": 0.84,
+    "derive_f1": 0.834,
+    "test_precision": 0.9949,
+    "test_recall": 0.7269
+   },
+   "L0#3753": {
+    "label": "token indices 11,33,37,150,152,154",
+    "kind": "positional",
+    "seeds": "01",
+    "confidence": "medium",
+    "test_f1": 0.8,
+    "derive_f1": 0.795,
+    "test_precision": 0.9578,
+    "test_recall": 0.6875
+   },
+   "L0#51": {
+    "label": "token indices 15,16,74,97,158,159",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.981,
+    "derive_f1": 0.975,
+    "test_precision": 0.989,
+    "test_recall": 0.9724
+   },
+   "L0#1565": {
+    "label": "token indices 9,152",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.998,
+    "derive_f1": 0.998,
+    "test_precision": 1.0,
+    "test_recall": 0.9964
+   },
+   "L0#2652": {
+    "label": "token indices 4,5,6,145",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.998,
+    "derive_f1": 0.998,
+    "test_precision": 1.0,
+    "test_recall": 0.9956
+   },
+   "L0#425": {
+    "label": "every token at index 30-35",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "medium",
+    "test_f1": 0.861,
+    "derive_f1": 0.851,
+    "test_precision": 0.8378,
+    "test_recall": 0.8856
+   },
+   "L0#1700": {
+    "label": "token index 5",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 1.0,
+    "derive_f1": 1.0,
+    "test_precision": 1.0,
+    "test_recall": 1.0
+   },
+   "L0#2727": {
+    "label": "token indices 20,42,125",
+    "kind": "positional",
+    "seeds": "1234",
+    "confidence": "high",
+    "test_f1": 0.986,
+    "derive_f1": 0.985,
+    "test_precision": 0.9928,
+    "test_recall": 0.98
+   },
+   "L0#2787": {
+    "label": "token indices 7,8,102,111,147,167",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.998,
+    "derive_f1": 0.998,
+    "test_precision": 0.9994,
+    "test_recall": 0.9976
+   },
+   "L0#2269": {
+    "label": "token indices 34,35,36,57,58,107,117,141,142,143",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.969,
+    "derive_f1": 0.968,
+    "test_precision": 0.9752,
+    "test_recall": 0.9626
+   },
+   "L0#519": {
+    "label": "token index 2",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.965,
+    "derive_f1": 0.969,
+    "test_precision": 1.0,
+    "test_recall": 0.9324
+   },
+   "L3#3": {
+    "label": "injected feature 'inv_len' (always on, not a latent)",
+    "kind": "injected",
+    "seeds": "01234",
+    "confidence": "exact",
+    "test_f1": null,
+    "derive_f1": null,
+    "test_precision": null,
+    "test_recall": null
+   },
+   "L0#1326": {
+    "label": "token index 8",
+    "kind": "positional",
+    "seeds": "123",
+    "confidence": "high",
+    "test_f1": 0.989,
+    "derive_f1": 0.993,
+    "test_precision": 1.0,
+    "test_recall": 0.9775
+   },
+   "L0#581": {
+    "label": "the token 'N'",
+    "kind": "context",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.951,
+    "derive_f1": 0.953,
+    "test_precision": 0.9921,
+    "test_recall": 0.914
+   },
+   "L2#2655": {
+    "label": "a C that owns a double bond, written 'C(=' or 'C1='",
+    "kind": "context",
+    "seeds": "01234",
+    "confidence": "medium",
+    "test_f1": 0.794,
+    "derive_f1": 0.788,
+    "test_precision": 0.9956,
+    "test_recall": 0.6602
+   },
+   "L0#1300": {
+    "label": "every token at index 3-4",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.999,
+    "derive_f1": 0.999,
+    "test_precision": 1.0,
+    "test_recall": 0.9982
+   },
+   "L0#460": {
+    "label": "every token at index 21-23",
+    "kind": "positional",
+    "seeds": "0",
+    "confidence": "high",
+    "test_f1": 0.991,
+    "derive_f1": 0.984,
+    "test_precision": 1.0,
+    "test_recall": 0.9829
+   },
+   "L2#3475": {
+    "label": "the token right after '='",
+    "kind": "context",
+    "seeds": "34",
+    "confidence": "medium",
+    "test_f1": 0.893,
+    "derive_f1": 0.894,
+    "test_precision": 0.9493,
+    "test_recall": 0.8432
+   },
+   "L0#1142": {
+    "label": "every token at index 40-43",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.912,
+    "derive_f1": 0.91,
+    "test_precision": 0.9759,
+    "test_recall": 0.8567
+   },
+   "L0#3576": {
+    "label": "token indices 12,56,79,164",
+    "kind": "positional",
+    "seeds": "24",
+    "confidence": "high",
+    "test_f1": 0.93,
+    "derive_f1": 0.925,
+    "test_precision": 0.9667,
+    "test_recall": 0.8952
+   },
+   "L1#1742": {
+    "label": "token 5+ into an unbroken atom/bond run",
+    "kind": "structural",
+    "seeds": "0134",
+    "confidence": "low",
+    "test_f1": 0.46,
+    "derive_f1": 0.456,
+    "test_precision": 0.4298,
+    "test_recall": 0.4945
+   },
+   "L0#3679": {
+    "label": "every token at index 24-33",
+    "kind": "positional",
+    "seeds": "24",
+    "confidence": "medium",
+    "test_f1": 0.727,
+    "derive_f1": 0.728,
+    "test_precision": 0.7727,
+    "test_recall": 0.6857
+   },
+   "L2#3482": {
+    "label": "the token 'N'",
+    "kind": "context",
+    "seeds": "1234",
+    "confidence": "high",
+    "test_f1": 0.945,
+    "derive_f1": 0.942,
+    "test_precision": 1.0,
+    "test_recall": 0.8952
+   },
+   "L0#1035": {
+    "label": "'C' then 'C'",
+    "kind": "context",
+    "seeds": "4",
+    "confidence": "low",
+    "test_f1": 0.551,
+    "derive_f1": 0.559,
+    "test_precision": 0.435,
+    "test_recall": 0.7513
+   },
+   "L0#2718": {
+    "label": "'C' then 'C'",
+    "kind": "context",
+    "seeds": "23",
+    "confidence": "low",
+    "test_f1": 0.54,
+    "derive_f1": 0.538,
+    "test_precision": 0.3912,
+    "test_recall": 0.87
+   },
+   "L0#3560": {
+    "label": "token 2+ into an unbroken atom/bond run",
+    "kind": "structural",
+    "seeds": "2",
+    "confidence": "low",
+    "test_f1": 0.435,
+    "derive_f1": 0.434,
+    "test_precision": 0.29,
+    "test_recall": 0.8686
+   },
+   "L1#2525": {
+    "label": "every token at index 37-46",
+    "kind": "positional",
+    "seeds": "2",
+    "confidence": "low",
+    "test_f1": 0.38,
+    "derive_f1": 0.381,
+    "test_precision": 0.3407,
+    "test_recall": 0.4298
+   },
+   "L1#3527": {
+    "label": "a C with '=' two tokens later",
+    "kind": "context",
+    "seeds": "2",
+    "confidence": "low",
+    "test_f1": 0.315,
+    "derive_f1": 0.314,
+    "test_precision": 0.2988,
+    "test_recall": 0.3329
+   }
+  },
+  "inject_x1": {
+   "L3#2": {
+    "label": "injected feature 'log_len' (always on, not a latent)",
+    "kind": "injected",
+    "seeds": "01234",
+    "confidence": "exact",
+    "test_f1": null,
+    "derive_f1": null,
+    "test_precision": null,
+    "test_recall": null
+   },
+   "L0#93": {
+    "label": "every token at index 10-19",
+    "kind": "positional",
+    "seeds": "034",
+    "confidence": "low",
+    "test_f1": 0.35,
+    "derive_f1": 0.349,
+    "test_precision": 0.3543,
+    "test_recall": 0.3449
+   },
+   "L0#125": {
+    "label": "every token at index 6-13",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.946,
+    "derive_f1": 0.946,
+    "test_precision": 0.9476,
+    "test_recall": 0.9447
+   },
+   "L0#46": {
+    "label": "the token right before 'C'",
+    "kind": "context",
+    "seeds": "34",
+    "confidence": "low",
+    "test_f1": 0.367,
+    "derive_f1": 0.372,
+    "test_precision": 0.3428,
+    "test_recall": 0.396
+   },
+   "L0#27": {
+    "label": "every token at index 25-34",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "medium",
+    "test_f1": 0.622,
+    "derive_f1": 0.615,
+    "test_precision": 1.0,
+    "test_recall": 0.4512
+   },
+   "L2#214": {
+    "label": "the token right after '='",
+    "kind": "context",
+    "seeds": "01234",
+    "confidence": "medium",
+    "test_f1": 0.88,
+    "derive_f1": 0.882,
+    "test_precision": 0.9783,
+    "test_recall": 0.7999
+   },
+   "L0#37": {
+    "label": "the token 'N'",
+    "kind": "context",
+    "seeds": "01234",
+    "confidence": "medium",
+    "test_f1": 0.676,
+    "derive_f1": 0.671,
+    "test_precision": 0.9932,
+    "test_recall": 0.5129
+   },
+   "L0#277": {
+    "label": "token 3+ into an unbroken atom/bond run",
+    "kind": "structural",
+    "seeds": "24",
+    "confidence": "medium",
+    "test_f1": 0.607,
+    "derive_f1": 0.607,
+    "test_precision": 0.773,
+    "test_recall": 0.5
+   },
+   "L3#0": {
+    "label": "injected feature 'mw' (always on, not a latent)",
+    "kind": "injected",
+    "seeds": "01234",
+    "confidence": "exact",
+    "test_f1": null,
+    "derive_f1": null,
+    "test_precision": null,
+    "test_recall": null
+   },
+   "L2#56": {
+    "label": "a C that owns a double bond, written 'C(=' or 'C1='",
+    "kind": "context",
+    "seeds": "01234",
+    "confidence": "medium",
+    "test_f1": 0.706,
+    "derive_f1": 0.702,
+    "test_precision": 0.996,
+    "test_recall": 0.5465
+   },
+   "L0#210": {
+    "label": "a C that owns a double bond, written 'C(=' or 'C1='",
+    "kind": "context",
+    "seeds": "02",
+    "confidence": "low",
+    "test_f1": 0.481,
+    "derive_f1": 0.485,
+    "test_precision": 0.6053,
+    "test_recall": 0.3992
+   },
+   "L2#321": {
+    "label": "the token right before '='",
+    "kind": "context",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.911,
+    "derive_f1": 0.907,
+    "test_precision": 0.8713,
+    "test_recall": 0.9546
+   },
+   "L0#248": {
+    "label": "two tokens after '1'",
+    "kind": "context",
+    "seeds": "01",
+    "confidence": "low",
+    "test_f1": 0.34,
+    "derive_f1": 0.339,
+    "test_precision": 0.459,
+    "test_recall": 0.2705
+   },
+   "L0#104": {
+    "label": "token 2+ into an unbroken atom/bond run",
+    "kind": "structural",
+    "seeds": "23",
+    "confidence": "low",
+    "test_f1": 0.483,
+    "derive_f1": 0.484,
+    "test_precision": 0.3356,
+    "test_recall": 0.8618
+   },
+   "L0#343": {
+    "label": "every token at index 10-19",
+    "kind": "positional",
+    "seeds": "3",
+    "confidence": "low",
+    "test_f1": 0.53,
+    "derive_f1": 0.53,
+    "test_precision": 0.8264,
+    "test_recall": 0.3903
+   },
+   "L1#129": {
+    "label": "the token '='",
+    "kind": "context",
+    "seeds": "1",
+    "confidence": "low",
+    "test_f1": 0.444,
+    "derive_f1": 0.447,
+    "test_precision": 0.3398,
+    "test_recall": 0.6414
+   },
+   "L3#1": {
+    "label": "injected feature 'len' (always on, not a latent)",
+    "kind": "injected",
+    "seeds": "124",
+    "confidence": "exact",
+    "test_f1": null,
+    "derive_f1": null,
+    "test_precision": null,
+    "test_recall": null
+   },
+   "L0#266": {
+    "label": "every token at index 19-28",
+    "kind": "positional",
+    "seeds": "124",
+    "confidence": "low",
+    "test_f1": 0.542,
+    "derive_f1": 0.54,
+    "test_precision": 0.9296,
+    "test_recall": 0.3825
+   },
+   "L1#198": {
+    "label": "token 3+ into an unbroken atom/bond run",
+    "kind": "structural",
+    "seeds": "01234",
+    "confidence": "low",
+    "test_f1": 0.466,
+    "derive_f1": 0.466,
+    "test_precision": 0.3954,
+    "test_recall": 0.5682
+   },
+   "L0#166": {
+    "label": "every token at index 9-16",
+    "kind": "positional",
+    "seeds": "12",
+    "confidence": "low",
+    "test_f1": 0.549,
+    "derive_f1": 0.555,
+    "test_precision": 0.8678,
+    "test_recall": 0.4014
+   },
+   "L1#272": {
+    "label": "token 4+ into an unbroken atom/bond run",
+    "kind": "structural",
+    "seeds": "0134",
+    "confidence": "low",
+    "test_f1": 0.493,
+    "derive_f1": 0.488,
+    "test_precision": 0.5022,
+    "test_recall": 0.4849
+   },
+   "L0#351": {
+    "label": "token indices 4,5,6,7,166,167",
+    "kind": "positional",
+    "seeds": "1",
+    "confidence": "high",
+    "test_f1": 0.907,
+    "derive_f1": 0.907,
+    "test_precision": 0.9958,
+    "test_recall": 0.8322
+   },
+   "L0#65": {
+    "label": "the token right after '1'",
+    "kind": "context",
+    "seeds": "2",
+    "confidence": "low",
+    "test_f1": 0.54,
+    "derive_f1": 0.548,
+    "test_precision": 0.6292,
+    "test_recall": 0.4722
+   },
+   "L2#312": {
+    "label": "the tokens '(', 'F'",
+    "kind": "context",
+    "seeds": "13",
+    "confidence": "medium",
+    "test_f1": 0.816,
+    "derive_f1": 0.811,
+    "test_precision": 0.9592,
+    "test_recall": 0.7105
+   },
+   "L1#281": {
+    "label": "the token right after '1'",
+    "kind": "context",
+    "seeds": "1",
+    "confidence": "low",
+    "test_f1": 0.404,
+    "derive_f1": 0.407,
+    "test_precision": 0.6526,
+    "test_recall": 0.2921
+   },
+   "L1#40": {
+    "label": "the token right before '='",
+    "kind": "context",
+    "seeds": "2",
+    "confidence": "low",
+    "test_f1": 0.326,
+    "derive_f1": 0.33,
+    "test_precision": 0.3022,
+    "test_recall": 0.355
+   },
+   "L0#119": {
+    "label": "the token right after 'C'",
+    "kind": "context",
+    "seeds": "1",
+    "confidence": "medium",
+    "test_f1": 0.628,
+    "derive_f1": 0.63,
+    "test_precision": 0.4581,
+    "test_recall": 0.9997
+   },
+   "L0#366": {
+    "label": "the token '='",
+    "kind": "context",
+    "seeds": "124",
+    "confidence": "low",
+    "test_f1": 0.321,
+    "derive_f1": 0.312,
+    "test_precision": 0.2478,
+    "test_recall": 0.4559
+   },
+   "L0#365": {
+    "label": "token index 2",
+    "kind": "positional",
+    "seeds": "4",
+    "confidence": "high",
+    "test_f1": 0.935,
+    "derive_f1": 0.928,
+    "test_precision": 1.0,
+    "test_recall": 0.8771
+   },
+   "L0#356": {
+    "label": "every token at index 17-26",
+    "kind": "positional",
+    "seeds": "4",
+    "confidence": "medium",
+    "test_f1": 0.607,
+    "derive_f1": 0.605,
+    "test_precision": 0.9983,
+    "test_recall": 0.4365
+   }
+  },
+  "plain_x1": {
+   "L0#343": {
+    "label": "every token at index 9-18",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "medium",
+    "test_f1": 0.886,
+    "derive_f1": 0.883,
+    "test_precision": 0.9983,
+    "test_recall": 0.7965
+   },
+   "L0#5": {
+    "label": "every token at index 9-18",
+    "kind": "positional",
+    "seeds": "34",
+    "confidence": "low",
+    "test_f1": 0.371,
+    "derive_f1": 0.371,
+    "test_precision": 0.4513,
+    "test_recall": 0.3157
+   },
+   "L0#125": {
+    "label": "every token at index 6-13",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.937,
+    "derive_f1": 0.934,
+    "test_precision": 0.9562,
+    "test_recall": 0.9184
+   },
+   "L0#356": {
+    "label": "every token at index 17-26",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "medium",
+    "test_f1": 0.607,
+    "derive_f1": 0.607,
+    "test_precision": 0.9943,
+    "test_recall": 0.4373
+   },
+   "L0#266": {
+    "label": "every token at index 32-41",
+    "kind": "positional",
+    "seeds": "01234",
+    "confidence": "medium",
+    "test_f1": 0.726,
+    "derive_f1": 0.718,
+    "test_precision": 0.9976,
+    "test_recall": 0.5705
+   },
+   "L0#121": {
+    "label": "the token '='",
+    "kind": "context",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.997,
+    "derive_f1": 0.997,
+    "test_precision": 1.0,
+    "test_recall": 0.9947
+   },
+   "L0#37": {
+    "label": "the tokens 'I', 'N'",
+    "kind": "context",
+    "seeds": "01234",
+    "confidence": "medium",
+    "test_f1": 0.706,
+    "derive_f1": 0.705,
+    "test_precision": 0.9917,
+    "test_recall": 0.5484
+   },
+   "L0#277": {
+    "label": "the tokens '/', 'C', '\\\\'",
+    "kind": "context",
+    "seeds": "01234",
+    "confidence": "medium",
+    "test_f1": 0.635,
+    "derive_f1": 0.637,
+    "test_precision": 0.6282,
+    "test_recall": 0.6412
+   },
+   "L2#303": {
+    "label": "the token right before '='",
+    "kind": "context",
+    "seeds": "01234",
+    "confidence": "high",
+    "test_f1": 0.9,
+    "derive_f1": 0.897,
+    "test_precision": 0.8447,
+    "test_recall": 0.9636
+   },
+   "L0#166": {
+    "label": "every token at index 9-16",
+    "kind": "positional",
+    "seeds": "3",
+    "confidence": "low",
+    "test_f1": 0.512,
+    "derive_f1": 0.516,
+    "test_precision": 0.8468,
+    "test_recall": 0.3665
+   },
+   "L0#63": {
+    "label": "every token at index 21-30",
+    "kind": "positional",
+    "seeds": "14",
+    "confidence": "low",
+    "test_f1": 0.355,
+    "derive_f1": 0.354,
+    "test_precision": 0.3814,
+    "test_recall": 0.3323
+   },
+   "L0#305": {
+    "label": "the token right before 'C'",
+    "kind": "context",
+    "seeds": "01234",
+    "confidence": "low",
+    "test_f1": 0.447,
+    "derive_f1": 0.442,
+    "test_precision": 0.4061,
+    "test_recall": 0.4971
+   },
+   "L2#56": {
+    "label": "a C that owns a double bond, written 'C(=' or 'C1='",
+    "kind": "context",
+    "seeds": "124",
+    "confidence": "medium",
+    "test_f1": 0.707,
+    "derive_f1": 0.703,
+    "test_precision": 0.996,
+    "test_recall": 0.5477
+   },
+   "L0#368": {
+    "label": "'C' then 'C'",
+    "kind": "context",
+    "seeds": "012",
+    "confidence": "medium",
+    "test_f1": 0.626,
+    "derive_f1": 0.627,
+    "test_precision": 0.6088,
+    "test_recall": 0.6438
+   },
+   "L0#145": {
+    "label": "every token at index 20-29",
+    "kind": "positional",
+    "seeds": "3",
+    "confidence": "low",
+    "test_f1": 0.351,
+    "derive_f1": 0.352,
+    "test_precision": 0.3758,
+    "test_recall": 0.3296
+   },
+   "L1#194": {
+    "label": "the token right before '='",
+    "kind": "context",
+    "seeds": "24",
+    "confidence": "low",
+    "test_f1": 0.323,
+    "derive_f1": 0.323,
+    "test_precision": 0.2904,
+    "test_recall": 0.3626
+   },
+   "L1#352": {
+    "label": "the tokens '1', '2', '3', '4'",
+    "kind": "context",
+    "seeds": "2",
+    "confidence": "medium",
+    "test_f1": 0.67,
+    "derive_f1": 0.667,
+    "test_precision": 0.5224,
+    "test_recall": 0.9329
+   },
+   "L0#171": {
+    "label": "every token at index 4-6",
+    "kind": "positional",
+    "seeds": "2",
+    "confidence": "medium",
+    "test_f1": 0.818,
+    "derive_f1": 0.811,
+    "test_precision": 0.7387,
+    "test_recall": 0.9157
+   },
+   "L0#41": {
+    "label": "token 2+ into an unbroken atom/bond run",
+    "kind": "structural",
+    "seeds": "234",
+    "confidence": "low",
+    "test_f1": 0.464,
+    "derive_f1": 0.464,
+    "test_precision": 0.3175,
+    "test_recall": 0.8619
+   },
+   "L1#105": {
+    "label": "token 2+ into an unbroken atom/bond run",
+    "kind": "structural",
+    "seeds": "2",
+    "confidence": "low",
+    "test_f1": 0.392,
+    "derive_f1": 0.392,
+    "test_precision": 0.2842,
+    "test_recall": 0.6335
+   },
+   "L0#365": {
+    "label": "token index 2",
+    "kind": "positional",
+    "seeds": "24",
+    "confidence": "high",
+    "test_f1": 0.945,
+    "derive_f1": 0.945,
+    "test_precision": 1.0,
+    "test_recall": 0.8961
+   },
+   "L0#358": {
+    "label": "token indices 2,127,139",
+    "kind": "positional",
+    "seeds": "4",
+    "confidence": "high",
+    "test_f1": 0.94,
+    "derive_f1": 0.942,
+    "test_precision": 1.0,
+    "test_recall": 0.8875
+   },
+   "L0#366": {
+    "label": "token indices 4,5,6,7,166,167",
+    "kind": "positional",
+    "seeds": "4",
+    "confidence": "high",
+    "test_f1": 0.911,
+    "derive_f1": 0.916,
+    "test_precision": 0.9973,
+    "test_recall": 0.8388
+   },
+   "L0#27": {
+    "label": "every token at index 25-34",
+    "kind": "positional",
+    "seeds": "4",
+    "confidence": "medium",
+    "test_f1": 0.823,
+    "derive_f1": 0.812,
+    "test_precision": 0.9973,
+    "test_recall": 0.701
+   },
+   "L1#9": {
+    "label": "every token at index 36-45",
+    "kind": "positional",
+    "seeds": "4",
+    "confidence": "low",
+    "test_f1": 0.398,
+    "derive_f1": 0.401,
+    "test_precision": 0.3666,
+    "test_recall": 0.4358
+   },
+   "L2#27": {
+    "label": "the token 'N'",
+    "kind": "context",
+    "seeds": "4",
+    "confidence": "medium",
+    "test_f1": 0.838,
+    "derive_f1": 0.832,
+    "test_precision": 1.0,
+    "test_recall": 0.7206
+   }
   }
  },
  "_scoring": "precision = share of predicted sites that fire; recall = share of firings the predicate accounts for. An earlier version of the search reported these two the wrong way round.",

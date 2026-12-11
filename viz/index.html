@@ -218,9 +218,12 @@ svg.graph .nodeg{cursor:pointer}
 const RUNS = [
   {id:"aux_x4",     label:"aux x4 (1536 latents/layer)", seed:"2"},
   {id:"aux_x10",    label:"aux x10 (3840 latents/layer)"},
+  {id:"inject_x10", label:"inject x10 (3840 + 4 injected)"},
   {id:"inject_x4",  label:"inject x4 (1536 + 4 injected)"},
   {id:"inject_x2",  label:"inject x2 (768 + 4 injected)"},
-  {id:"plain_x2",   label:"plain x2 (768, no injection) \u2014 control"}
+  {id:"plain_x2",   label:"plain x2 (768, no injection) \u2014 control"},
+  {id:"inject_x1",  label:"inject x1 (384 + 4 injected)"},
+  {id:"plain_x1",   label:"plain x1 (384, no injection) \u2014 control"}
 ];
 const cache = {};
 let D = null, BIN = null, SEED = null, SEL = 0, FILTERED = [], HOVER = null;
@@ -753,12 +756,20 @@ function render() {
       <td class="r mono" style="color:var(--faint)">${fmt(nd.fires_frac*100,0)}%</td></tr>`;
   }).join("");
 
+  // When every seed fails, the finding is about the dictionary, not one split.
+  const allBad = Object.values(D.seeds)
+    .every(x => x.verification && x.verification.trustworthy === false);
   const warn = (!s.verification || s.verification.trustworthy) ? "" :
-    `<p class="note warn"><b>This seed failed propagated verification</b>
+    `<p class="note warn"><b>${allBad
+       ? "Every seed in this run failed propagated verification"
+       : "This seed failed propagated verification"}</b>
      (Spearman ${fmt(s.verification.propagated_spearman,3)}). Zeroing a high-attribution
      latent inside the replacement model does not reliably move the prediction more than
      zeroing a low-attribution one, so read these weights as the probe's arithmetic, not
-     as measured causal effect.</p>`;
+     as measured causal effect.${allBad ? ` Switching seed will not avoid this: the
+     circuit for every seed here was selected by an attribution that perturbation does not
+     confirm. The measured edges are unaffected \u2014 those are ablations, not
+     attributions.` : ""}</p>`;
 
   $("#body").className = "";
   $("#body").innerHTML = `
